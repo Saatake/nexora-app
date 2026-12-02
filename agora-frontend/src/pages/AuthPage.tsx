@@ -1,4 +1,4 @@
-import fundoLivro from '@/assets/livro-coluna.png';
+import fundoLivro from '@/assets/livro-coluna.webp';
 import AgoraLogo from '@/components/AgoraLogo';
 import { useAuthForm } from '@/features/auth/hooks/useAuthForm';
 import LoginPanel from '@/features/auth/components/LoginPanel';

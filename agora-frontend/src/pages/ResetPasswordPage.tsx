@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Mail, Lock, Eye, EyeOff, Check } from 'lucide-react';
-import fundoLivro from '@/assets/livro-coluna.png';
+import fundoLivro from '@/assets/livro-coluna.webp';
 import AgoraLogo from '@/components/AgoraLogo';
 import { useResetPassword } from '@/features/auth/hooks/useResetPassword';
 import { passwordRequirements } from '@/features/auth/constants/passwordRequirements';

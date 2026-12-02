@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { CheckCircle, XCircle } from 'lucide-react';
-import fundoLivro from '@/assets/livro-coluna.png';
+import fundoLivro from '@/assets/livro-coluna.webp';
 import AgoraLogo from '@/components/AgoraLogo';
 import { useConfirmEmail } from '@/features/auth/hooks/useConfirmEmail';
 

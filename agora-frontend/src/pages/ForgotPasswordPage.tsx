@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Mail, ArrowLeft } from 'lucide-react';
-import fundoLivro from '@/assets/livro-coluna.png';
+import fundoLivro from '@/assets/livro-coluna.webp';
 import AgoraLogo from '@/components/AgoraLogo';
 import { useForgotPassword } from '@/features/auth/hooks/useForgotPassword';
 
