@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Plus } from 'lucide-react';
-import { useAuth } from '../contexts/AuthContext';
+import { useAuth } from '../contexts/useAuth';
 import AppShell from '../components/AppShell';
 import { useDashboard } from '@/features/dashboard/hooks/useDashboard';
 import { useProfessorDashboard } from '@/features/dashboard/hooks/useProfessorDashboard';

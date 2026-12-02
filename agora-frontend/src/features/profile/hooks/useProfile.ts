@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import api from '@/api/axios';
-import { useAuth } from '@/contexts/AuthContext';
+import { useAuth } from '@/contexts/useAuth';
 import { THEMATIC_AREA_ENUM } from '@/constants/thematicAreas';
 import { normalizeCourseName } from '@/constants/facensCourses';
 import type { UserProfile, ProfileProject, EditData } from '../types';

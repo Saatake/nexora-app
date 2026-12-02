@@ -1,30 +1,19 @@
-import React from 'react';
-import { NavLink, useLocation, useNavigate } from 'react-router-dom';
-import {
-  Compass,
-  FolderKanban,
-  LayoutGrid,
-  LogOut,
-  Search,
-  Trophy,
-  Menu,
-  X,
-  Moon,
-  Sun,
-  ChevronLeft,
-  ChevronRight,
-  BriefcaseBusiness
-} from 'lucide-react';
-import { useAuth } from '../contexts/AuthContext';
-import { useTheme } from '../contexts/ThemeContext';
+import { useState, type FormEvent, type ReactNode } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { ChevronLeft, LogOut, Menu, Moon, Search, Sun, X } from 'lucide-react';
+import { useAuth } from '../contexts/useAuth';
+import { useTheme } from '../contexts/useTheme';
 import AgoraLogo from './AgoraLogo';
+import SidebarNavLinks from './shell/SidebarNavLinks';
+import SidebarUserCard from './shell/SidebarUserCard';
+import { useSidebarCollapsed } from './shell/useSidebarCollapsed';
 
 type AppShellProps = {
   title: string;
   subtitle?: string;
-  headerActions?: React.ReactNode;
+  headerActions?: ReactNode;
   searchPlaceholder?: string;
-  children: React.ReactNode;
+  children: ReactNode;
   showSearch?: boolean;
 };
 
@@ -39,131 +28,24 @@ const AppShell = ({
   const { user, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
-  const location = useLocation();
-  const initial = user?.name?.trim()?.charAt(0).toUpperCase() ?? 'A';
-  const isProfileActive = location.pathname === '/profile';
+  const hasAiAccess = Boolean(user?.hasAiAccess);
 
-  const [query, setQuery] = React.useState('');
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = React.useState(false);
-  const [isCollapsed, setIsCollapsed] = React.useState<boolean>(() => {
-    return localStorage.getItem('agora-sidebar-collapsed') === 'true';
-  });
+  const [query, setQuery] = useState('');
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isCollapsed, toggleSidebar] = useSidebarCollapsed();
 
-  const toggleSidebar = () => {
-    setIsCollapsed((prev) => {
-      const next = !prev;
-      localStorage.setItem('agora-sidebar-collapsed', String(next));
-      return next;
-    });
-  };
-
-  const handleSearchSubmit = (e: React.FormEvent) => {
+  const handleSearchSubmit = (e: FormEvent) => {
     e.preventDefault();
-    const q = query?.trim();
-    if (!q) {
-      navigate('/explore');
-      return;
-    }
-    navigate(`/explore?search=${encodeURIComponent(q)}`);
+    const q = query.trim();
+    navigate(q ? `/explore?search=${encodeURIComponent(q)}` : '/explore');
   };
-
-  const navItems = [
-    { label: 'Dashboard', icon: LayoutGrid, to: '/dashboard' },
-    { label: 'Meus projetos', icon: FolderKanban, to: '/projects' },
-    { label: 'Explorar projetos', icon: Compass, to: '/explore' },
-    { label: 'Ranking', icon: Trophy, to: '/ranking' },
-    ...(user?.hasAiAccess
-      ? [{ label: 'Meu portfólio', icon: BriefcaseBusiness, to: '/portfolio/edit' }]
-      : []),
-  ];
 
   const handleLogout = () => {
     logout();
     navigate('/');
   };
 
-  const NavLinks = ({ onClick, collapsed = false }: { onClick?: () => void; collapsed?: boolean }) => (
-    <>
-      {navItems.map((item) => {
-        const Icon = item.icon;
-        return (
-          <NavLink
-            key={item.label}
-            to={item.to}
-            onClick={onClick}
-            title={collapsed ? item.label : undefined}
-            className={({ isActive }) =>
-              `flex items-center gap-3 px-3.5 py-3 text-sm font-medium rounded-lg whitespace-nowrap overflow-hidden transition-colors duration-150 ${isActive
-                ? 'bg-[#0a5c2f] text-white'
-                : 'text-white/65 hover:text-white hover:bg-white/10'
-              }`
-            }
-          >
-            <Icon size={18} className="flex-shrink-0" />
-            <span
-              className={`transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.2,0,0,1)] ${
-                collapsed ? 'opacity-0 -translate-x-1 pointer-events-none' : 'opacity-100 translate-x-0'
-              }`}
-            >
-              {item.label}
-            </span>
-          </NavLink>
-        );
-      })}
-    </>
-  );
-
-  const UserProfileCard = ({ onSelect, collapsed = false }: { onSelect?: () => void; collapsed?: boolean }) => (
-    <button
-      type="button"
-      onClick={() => {
-        onSelect?.();
-        navigate('/profile');
-      }}
-      className={`group w-full flex items-center gap-2.5 p-1.5 mt-2 rounded-xl border text-left transition-colors duration-150 shadow-sm overflow-hidden whitespace-nowrap ${
-        isProfileActive
-          ? 'border-white/25 bg-white/12'
-          : 'border-white/10 bg-white/5 hover:bg-white/10 hover:border-white/20'
-      }`}
-      title={collapsed ? `${user?.name ?? 'Ágora'} — Abrir meu perfil` : 'Abrir meu perfil'}
-    >
-      {user?.photoUrl ? (
-        <img
-          src={user.photoUrl}
-          alt={user.name}
-          className="h-9 w-9 rounded-full object-cover border border-white/20 flex-shrink-0"
-        />
-      ) : (
-        <div className="h-9 w-9 rounded-full bg-gradient-to-br from-[#0a5c2f] to-[#063b1e] flex items-center justify-center text-sm font-bold text-white shadow-inner flex-shrink-0 border border-white/15">
-          {initial}
-        </div>
-      )}
-
-      <div
-        className={`w-[168px] flex-shrink-0 flex items-center gap-2 transition-opacity duration-150 ease-[cubic-bezier(0.2,0,0,1)] ${
-          collapsed ? 'opacity-0 pointer-events-none' : 'opacity-100'
-        }`}
-      >
-        <div className="min-w-0 flex-1 whitespace-normal">
-          <p className="text-[13px] font-semibold text-white leading-snug break-words transition-colors">
-            {user?.name ?? 'Ágora'}
-          </p>
-          <p className="text-[11px] text-white/60 leading-tight mt-0.5 break-words group-hover:text-white/80 transition-colors">
-            {user?.course ?? 'Sem curso'}
-          </p>
-        </div>
-
-        <ChevronRight
-          size={16}
-          className={`flex-shrink-0 transition-transform duration-150 group-hover:translate-x-0.5 ${
-            isProfileActive
-              ? 'text-white'
-              : 'text-white/30 group-hover:text-white/80'
-          }`}
-        />
-      </div>
-    </button>
-  );
+  const closeMobileMenu = () => setIsMobileMenuOpen(false);
 
   return (
     <div className="min-h-screen agora-shell text-[var(--agora-ink)]">
@@ -197,7 +79,7 @@ const AppShell = ({
             </div>
 
             <nav className="space-y-1 flex-1">
-              <NavLinks collapsed={isCollapsed} />
+              <SidebarNavLinks hasAiAccess={hasAiAccess} collapsed={isCollapsed} />
             </nav>
 
             <div className="pt-4 border-t border-white/10">
@@ -215,7 +97,7 @@ const AppShell = ({
                   Sair
                 </span>
               </button>
-              <UserProfileCard collapsed={isCollapsed} />
+              <SidebarUserCard collapsed={isCollapsed} />
             </div>
           </div>
         </aside>
@@ -224,7 +106,7 @@ const AppShell = ({
         {isMobileMenuOpen && (
           <div
             className="fixed inset-0 bg-black/50 z-40 lg:hidden"
-            onClick={() => setIsMobileMenuOpen(false)}
+            onClick={closeMobileMenu}
           />
         )}
 
@@ -237,14 +119,14 @@ const AppShell = ({
           <div className="flex items-center justify-center mb-8 relative">
             <AgoraLogo className="text-white" />
             <button
-              onClick={() => setIsMobileMenuOpen(false)}
+              onClick={closeMobileMenu}
               className="absolute right-0 text-white/70 hover:text-white"
             >
               <X size={22} />
             </button>
           </div>
           <nav className="space-y-1 flex-1">
-            <NavLinks onClick={() => setIsMobileMenuOpen(false)} />
+            <SidebarNavLinks hasAiAccess={hasAiAccess} onNavigate={closeMobileMenu} />
           </nav>
           <div className="pt-4 border-t border-white/10 mt-4">
             <button
@@ -254,7 +136,7 @@ const AppShell = ({
               <LogOut size={17} />
               Sair
             </button>
-            <UserProfileCard onSelect={() => setIsMobileMenuOpen(false)} />
+            <SidebarUserCard onSelect={closeMobileMenu} />
           </div>
         </aside>
 

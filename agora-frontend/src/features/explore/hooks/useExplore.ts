@@ -98,9 +98,12 @@ export const useExplore = () => {
     setProjectsPage(1);
   };
 
-  useEffect(() => {
+  // Volta para a página 1 quando a busca muda (ajuste durante o render, sem efeito).
+  const [pageQuery, setPageQuery] = useState(q);
+  if (pageQuery !== q) {
+    setPageQuery(q);
     setProjectsPage(1);
-  }, [q]);
+  }
 
   useEffect(() => {
     let isMounted = true;

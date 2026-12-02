@@ -16,10 +16,7 @@ export const useDashboard = (enabled = true) => {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    if (!enabled) {
-      setIsLoading(false);
-      return;
-    }
+    if (!enabled) return;
     let isMounted = true;
     const loadDashboard = async () => {
       setIsLoading(true);
@@ -104,7 +101,7 @@ export const useDashboard = (enabled = true) => {
   const displayStats = stats ?? { projectCount: 0, averageGrade: 0, totalViews: 0 };
 
   return {
-    isLoading,
+    isLoading: enabled && isLoading,
     error,
     recentProjects,
     lineChart,

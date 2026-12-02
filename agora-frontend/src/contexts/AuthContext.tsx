@@ -1,27 +1,6 @@
-import { createContext, useContext, useState, useEffect, type ReactNode } from 'react';
+import { useState, useEffect, type ReactNode } from 'react';
 import api, { AUTH_TOKEN_KEY } from '../api/axios';
-
-interface User {
-  id: string;
-  name: string;
-  email: string;
-  course?: string;
-  bio?: string;
-  roleType?: string;
-  photoUrl?: string;
-  featureTags?: string[];
-  hasAiAccess?: boolean;
-}
-
-interface AuthContextData {
-  user: User | null;
-  login: (user: User) => void;
-  logout: () => Promise<void>;
-  isAuthenticated: boolean;
-  isLoading: boolean;
-}
-
-const AuthContext = createContext<AuthContextData>({} as AuthContextData);
+import { AuthContext, type User } from './authContextValue';
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
@@ -55,5 +34,3 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     </AuthContext.Provider>
   );
 };
-
-export const useAuth = () => useContext(AuthContext);

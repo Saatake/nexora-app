@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '@/api/axios';
-import { useAuth } from '@/contexts/AuthContext';
+import { useAuth } from '@/contexts/useAuth';
 import type { ProjectCategory } from '../types';
 import type { ThematicArea } from '@/constants/thematicAreas';
 import type { CollaboratorUser } from '@/components/UserTagInput';

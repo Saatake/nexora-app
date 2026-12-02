@@ -8,10 +8,7 @@ export const useProfessorDashboard = (enabled = true) => {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    if (!enabled) {
-      setIsLoading(false);
-      return;
-    }
+    if (!enabled) return;
     let isMounted = true;
     const load = async () => {
       setIsLoading(true);
@@ -28,5 +25,5 @@ export const useProfessorDashboard = (enabled = true) => {
     return () => { isMounted = false; };
   }, [enabled]);
 
-  return { data, isLoading, error };
+  return { data, isLoading: enabled && isLoading, error };
 };

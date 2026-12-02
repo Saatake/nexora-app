@@ -40,11 +40,7 @@ const UserTagInput = ({ value, onChange, excludeIds = [] }: Props) => {
   useEffect(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
 
-    if (!query.trim()) {
-      setResults([]);
-      setIsOpen(false);
-      return;
-    }
+    if (!query.trim()) return;
 
     debounceRef.current = setTimeout(async () => {
       setIsSearching(true);
@@ -80,6 +76,9 @@ const UserTagInput = ({ value, onChange, excludeIds = [] }: Props) => {
     onChange(value.filter((u) => u.id !== id));
   };
 
+  // Sem texto de busca não há resultados visíveis (derivado, sem setState em efeito).
+  const visibleResults = query.trim() ? results : [];
+
   return (
     <div ref={wrapperRef} className="relative">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -88,7 +87,7 @@ const UserTagInput = ({ value, onChange, excludeIds = [] }: Props) => {
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            onFocus={() => results.length > 0 && setIsOpen(true)}
+            onFocus={() => visibleResults.length > 0 && setIsOpen(true)}
             placeholder="Buscar usuário pelo nome..."
             className={`${inputCls} pl-9`}
           />
@@ -100,9 +99,9 @@ const UserTagInput = ({ value, onChange, excludeIds = [] }: Props) => {
         </div>
       </div>
 
-      {isOpen && results.length > 0 && (
+      {isOpen && visibleResults.length > 0 && (
         <ul className="absolute z-50 mt-1 w-full rounded-xl border border-[var(--agora-border)] bg-[var(--agora-panel)] shadow-lg overflow-hidden">
-          {results.map((user) => (
+          {visibleResults.map((user) => (
             <li key={user.id}>
               <button
                 type="button"

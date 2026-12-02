@@ -1,7 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import api, { AUTH_TOKEN_KEY } from '@/api/axios';
-import { useAuth } from '@/contexts/AuthContext';
+import { useAuth } from '@/contexts/useAuth';
 import { getErrorMessage } from '../utils/errorMessages';
 import { passwordRequirements } from '../constants/passwordRequirements';
 
@@ -11,10 +11,13 @@ export const useAuthForm = () => {
   const location = useLocation();
 
   const [isLogin, setIsLogin] = useState(() => location.pathname !== '/register');
+  const [syncedPath, setSyncedPath] = useState(location.pathname);
 
-  useEffect(() => {
+  // Sincroniza com a URL durante o render (sem efeito extra / render em cascata).
+  if (syncedPath !== location.pathname) {
+    setSyncedPath(location.pathname);
     setIsLogin(location.pathname !== '/register');
-  }, [location.pathname]);
+  }
 
   // Login state
   const [loginEmail, setLoginEmail] = useState('');
