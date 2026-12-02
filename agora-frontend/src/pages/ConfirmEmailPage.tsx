@@ -16,7 +16,7 @@ const ConfirmEmailPage = () => {
         <AgoraLogo className='text-white drop-shadow-lg' />
       </div>
 
-      <div className='relative z-10 w-full max-w-md bg-white rounded-xl shadow-2xl p-8 md:p-10'>
+      <div className='relative z-10 w-full max-w-md bg-[var(--agora-panel)] rounded-xl shadow-2xl p-8 md:p-10'>
         <div className='text-center'>
           <h1 className='text-3xl font-bold text-gray-900'>Confirmação de e-mail</h1>
           <p className='text-sm text-gray-500 mt-2'>Estamos validando seu cadastro. Aguarde um momento.</p>

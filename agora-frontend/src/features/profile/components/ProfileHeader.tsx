@@ -95,7 +95,7 @@ const ProfileHeader = ({
               <div className="flex flex-wrap items-center gap-2.5">
                 <h2
                   className="text-xl sm:text-3xl font-bold text-[var(--agora-ink)] break-words"
-                  style={{ fontFamily: 'Space Grotesk, Manrope, sans-serif' }}
+                  style={{ fontFamily: 'var(--font-display)' }}
                 >
                   {profile.name}
                 </h2>

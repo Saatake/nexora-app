@@ -155,7 +155,7 @@ const AppShell = ({
                 {subtitle && <p className="text-sm text-[var(--agora-muted)] mb-0.5">{subtitle}</p>}
                 <h1
                   className="text-2xl sm:text-3xl font-bold text-[var(--agora-ink)]"
-                  style={{ fontFamily: 'Space Grotesk, Manrope, sans-serif' }}
+                  style={{ fontFamily: 'var(--font-display)' }}
                 >
                   {title}
                 </h1>

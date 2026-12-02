@@ -1,21 +1,80 @@
-@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap');
 @import "tailwindcss";
 
+/* ───────────────────────────────────────────────────────────
+   Ágora — design tokens
+   Direção: editorial acadêmico. Papel calcário, tinta verde-escura,
+   serifa nos títulos, um único acento (verde Ágora).
+   ─────────────────────────────────────────────────────────── */
+
+@theme {
+	--font-sans: 'Geist', ui-sans-serif, system-ui, sans-serif;
+	--font-display: 'Fraunces', 'Iowan Old Style', Georgia, serif;
+
+	/* Cantos: menos "pílula", hierarquia clara (interno < contêiner). */
+	--radius-md: 0.5rem;
+	--radius-lg: 0.625rem;
+	--radius-xl: 0.75rem;
+	--radius-2xl: 1rem;
+	--radius-3xl: 1.5rem;
+
+	/* Cinzas: uma única família, levemente esverdeada (substitui slate/gray azulados). */
+	--color-slate-50: #f6f6f1;
+	--color-slate-100: #eeeee6;
+	--color-slate-200: #e1e2d8;
+	--color-slate-300: #cbcdc1;
+	--color-slate-400: #9ba096;
+	--color-slate-500: #6f766d;
+	--color-slate-600: #55605a;
+	--color-slate-700: #3f4a44;
+	--color-slate-800: #29342e;
+	--color-slate-900: #17221c;
+	--color-slate-950: #0e1712;
+	--color-gray-50: #f6f6f1;
+	--color-gray-100: #eeeee6;
+	--color-gray-200: #e1e2d8;
+	--color-gray-300: #cbcdc1;
+	--color-gray-400: #9ba096;
+	--color-gray-500: #6f766d;
+	--color-gray-600: #55605a;
+	--color-gray-700: #3f4a44;
+	--color-gray-800: #29342e;
+	--color-gray-900: #17221c;
+	--color-gray-950: #0e1712;
+
+	/* Sombras tingidas de verde-tinta (luz única, vinda de cima). */
+	--shadow-xs: 0 1px 1px rgb(19 32 26 / 0.04);
+	--shadow-sm: 0 1px 2px rgb(19 32 26 / 0.06), 0 1px 1px rgb(19 32 26 / 0.04);
+	--shadow-md: 0 4px 12px -2px rgb(19 32 26 / 0.08), 0 2px 4px -2px rgb(19 32 26 / 0.05);
+	--shadow-lg: 0 12px 28px -8px rgb(19 32 26 / 0.14), 0 4px 8px -4px rgb(19 32 26 / 0.06);
+	--shadow-xl: 0 22px 44px -12px rgb(19 32 26 / 0.2), 0 8px 16px -8px rgb(19 32 26 / 0.08);
+	--shadow-2xl: 0 32px 64px -16px rgb(19 32 26 / 0.3);
+
+	--ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
 :root {
-	--agora-ink: #1a1a1a;
-	--agora-muted: #6b7280;
-	--agora-bg: #f5f6f8;
-	--agora-panel: #ffffff;
-	--agora-border: #e5e7eb;
+	--agora-ink: #17221c;
+	--agora-muted: #5d6860;
+	--agora-bg: #f4f2ec;
+	--agora-panel: #fcfbf7;
+	--agora-border: #e2dfd3;
 	--agora-accent: #0a5c2f;
 	--agora-accent-hover: #084925;
-	--agora-accent-light: #18915b;
-	--agora-accent-bg: #f0fdf4;
-	--agora-sidebar: #2b353a;
-	--agora-sidebar-soft: #232d31;
-	--agora-shadow: 0 4px 24px rgba(10, 92, 47, 0.08);
-	--agora-card-bg: #ffffff;
-	--agora-input-bg: #ffffff;
+	--agora-accent-light: #2f8f5b;
+	--agora-accent-bg: #e8f1ea;
+	--agora-sidebar: #13201a;
+	--agora-sidebar-soft: #0f1a15;
+	--agora-shadow: 0 8px 24px -8px rgb(19 32 26 / 0.14);
+	--agora-card-bg: #fcfbf7;
+	--agora-input-bg: #fcfbf7;
+	--font-display-stack: var(--font-display);
+
+	color-scheme: light;
+}
+
+html {
+	scroll-behavior: smooth;
+	-webkit-text-size-adjust: 100%;
 }
 
 html, body, #root {
@@ -25,17 +84,63 @@ html, body, #root {
 	padding: 0;
 	background-color: var(--agora-bg);
 	color: var(--agora-ink);
-	font-family: 'Manrope', sans-serif;
+	font-family: var(--font-sans);
+	-webkit-font-smoothing: antialiased;
+	-moz-osx-font-smoothing: grayscale;
+	text-rendering: optimizeLegibility;
+}
+
+::selection {
+	background: rgb(10 92 47 / 0.18);
+}
+
+/* Títulos: serifa editorial, com balanceamento de linhas. */
+h1, h2, h3 {
+	font-family: var(--font-display);
+	font-optical-sizing: auto;
+	font-weight: 600;
+	letter-spacing: -0.02em;
+	text-wrap: balance;
+}
+h1 { letter-spacing: -0.03em; }
+p, li { text-wrap: pretty; }
+
+/* Números tabulares em dados (notas, contagens, ranking). */
+table, [class*="tabular"], .tabular-nums {
+	font-variant-numeric: tabular-nums;
 }
 
 .agora-shell {
 	background-color: var(--agora-bg);
+	background-image: radial-gradient(
+		1200px 520px at 85% -10%,
+		rgb(10 92 47 / 0.05),
+		transparent 70%
+	);
 }
 
+/* Foco visível e consistente (acessibilidade). */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+	outline: 2px solid var(--agora-accent-light);
+	outline-offset: 2px;
+	border-radius: 6px;
+}
+
+/* Feedback de clique. Sem camada: precisa vencer os utilitários de transição. */
+button:not(:disabled),
+[role="button"] {
+	transition-property: color, background-color, border-color, box-shadow, opacity, scale;
+}
+button:not(:disabled):active,
+[role="button"]:active {
+	scale: 0.98;
+}
+
+/* Entrada de conteúdo: transform + opacity, ease-out forte. */
 @keyframes dashFadeUp {
 	from {
 		opacity: 0;
-		transform: translateY(12px);
+		transform: translateY(10px);
 	}
 	to {
 		opacity: 1;
@@ -44,7 +149,7 @@ html, body, #root {
 }
 
 .dash-fade {
-	animation: dashFadeUp 0.5s ease both;
+	animation: dashFadeUp 0.45s var(--ease-out-strong) both;
 }
 
 .custom-scrollbar::-webkit-scrollbar {
@@ -56,4 +161,10 @@ html, body, #root {
 .custom-scrollbar::-webkit-scrollbar-thumb {
 	background: rgba(255,255,255,0.2);
 	border-radius: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	html { scroll-behavior: auto; }
+	.dash-fade { animation: none; }
+	button:not(:disabled):active, [role="button"]:active { scale: 1; }
 }

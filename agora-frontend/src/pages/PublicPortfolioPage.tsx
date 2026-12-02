@@ -29,7 +29,7 @@ const PublicPortfolioContent = ({ slug }: { slug: string }) => {
         <div>
           <h1 className="text-2xl font-bold">Portfólio não encontrado</h1>
           <p className="mt-2 text-gray-600">Esse endereço pode estar incorreto ou a página ainda não foi publicada.</p>
-          <Link to="/" className="mt-5 inline-block font-semibold text-[#0a5c2f]">Conheça o Ágora</Link>
+          <Link to="/" className="mt-5 inline-block font-semibold text-[var(--agora-accent)]">Conheça o Ágora</Link>
         </div>
       </main>
     );

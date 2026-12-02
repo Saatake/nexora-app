@@ -24,7 +24,7 @@ const GradeChart = ({ lineChart, trend }: GradeChartProps) => (
       <div>
         <h2
           className="font-bold text-[var(--agora-ink)]"
-          style={{ fontFamily: 'Space Grotesk, sans-serif' }}
+          style={{ fontFamily: 'var(--font-display)' }}
         >
           Evolução das notas
         </h2>
@@ -52,8 +52,8 @@ const GradeChart = ({ lineChart, trend }: GradeChartProps) => (
         <svg viewBox={`0 0 ${lineChart.width} ${lineChart.height}`} className="w-full h-40">
           <defs>
             <linearGradient id="greenGrad" x1="0" x2="1" y1="0" y2="0">
-              <stop offset="0%" stopColor="#0a5c2f" />
-              <stop offset="100%" stopColor="#18915b" />
+              <stop offset="0%" stopColor="var(--agora-accent)" />
+              <stop offset="100%" stopColor="var(--agora-accent-light)" />
             </linearGradient>
           </defs>
           {Array.from({ length: 4 }).map((_, i) => (
@@ -63,7 +63,7 @@ const GradeChart = ({ lineChart, trend }: GradeChartProps) => (
               x2={lineChart.width - lineChart.paddingX}
               y1={lineChart.paddingY + (i * (lineChart.height - lineChart.paddingY * 2)) / 3}
               y2={lineChart.paddingY + (i * (lineChart.height - lineChart.paddingY * 2)) / 3}
-              stroke="#f0f0f0"
+              stroke="var(--agora-border)"
               strokeWidth="1"
             />
           ))}
@@ -86,7 +86,7 @@ const GradeChart = ({ lineChart, trend }: GradeChartProps) => (
               lineChart.paddingY -
               (value / Math.max(10, ...lineChart.values)) *
                 (lineChart.height - lineChart.paddingY * 2);
-            return <circle key={`point-${index}`} cx={x} cy={y} r={4} fill="#0a5c2f" />;
+            return <circle key={`point-${index}`} cx={x} cy={y} r={4} fill="var(--agora-accent)" />;
           })}
         </svg>
       )}

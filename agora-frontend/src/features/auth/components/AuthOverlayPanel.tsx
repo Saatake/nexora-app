@@ -8,7 +8,7 @@ type AuthOverlayPanelProps = {
 
 const AuthOverlayPanel = ({ isLogin, onSwitchToLogin, onSwitchToRegister }: AuthOverlayPanelProps) => (
   <div
-    className={`hidden md:block absolute top-0 left-1/2 w-1/2 h-full bg-[#2b353a] z-20 transition-transform duration-700 ease-in-out shadow-2xl ${
+    className={`hidden md:block absolute top-0 left-1/2 w-1/2 h-full bg-[#13201a] z-20 transition-transform duration-700 ease-in-out shadow-2xl ${
       !isLogin ? '-translate-x-full' : 'translate-x-0'
     }`}
   >
@@ -24,7 +24,7 @@ const AuthOverlayPanel = ({ isLogin, onSwitchToLogin, onSwitchToRegister }: Auth
       </p>
       <button
         onClick={onSwitchToRegister}
-        className="px-8 py-3 bg-white text-gray-900 rounded font-medium hover:bg-gray-100 transition-colors flex items-center justify-center gap-2"
+        className="px-8 py-3 bg-[var(--agora-panel)] text-gray-900 rounded font-medium hover:bg-gray-100 transition-colors flex items-center justify-center gap-2"
       >
         Registre-se aqui <ArrowRight className="w-4 h-4" />
       </button>
@@ -42,7 +42,7 @@ const AuthOverlayPanel = ({ isLogin, onSwitchToLogin, onSwitchToRegister }: Auth
       </p>
       <button
         onClick={onSwitchToLogin}
-        className="px-8 py-3 bg-white text-gray-900 rounded font-medium hover:bg-gray-100 transition-colors flex items-center justify-center gap-2"
+        className="px-8 py-3 bg-[var(--agora-panel)] text-gray-900 rounded font-medium hover:bg-gray-100 transition-colors flex items-center justify-center gap-2"
       >
         <ArrowLeft className="w-4 h-4" /> Entrar aqui
       </button>

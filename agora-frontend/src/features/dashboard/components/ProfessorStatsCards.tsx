@@ -24,14 +24,14 @@ const ProfessorStatsCards = ({ evaluationsGiven, areasCount, pendingCount }: Pro
       label: 'Aguardando Avaliação',
       value: pendingCount,
       icon: ClipboardList,
-      color: 'text-[#0a5c2f] bg-green-50',
+      color: 'text-[var(--agora-accent)] bg-green-50',
     },
   ];
 
   return (
     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-6">
       {cards.map(({ label, value, icon: Icon, color }) => (
-        <div key={label} className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 flex items-center gap-4">
+        <div key={label} className="bg-[var(--agora-panel)] rounded-2xl border border-gray-100 shadow-sm p-5 flex items-center gap-4">
           <div className={`p-3 rounded-xl ${color}`}>
             <Icon size={22} />
           </div>

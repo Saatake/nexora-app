@@ -6,7 +6,7 @@ import { BADGE_LABELS, BADGE_COLORS } from '@/constants/badges';
 type Props = { projects: FeaturedProject[] };
 
 const FeaturedProjectsList = ({ projects }: Props) => (
-  <div className="mt-6 bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+  <div className="mt-6 bg-[var(--agora-panel)] rounded-2xl border border-gray-100 shadow-sm p-6">
     <div className="flex items-center gap-2 mb-4">
       <Trophy size={18} className="text-yellow-500" />
       <h2 className="text-base font-semibold text-gray-800">Projetos em Destaque</h2>
@@ -30,7 +30,7 @@ const FeaturedProjectsList = ({ projects }: Props) => (
                 </span>
               )}
             </div>
-            <p className="text-sm font-semibold text-gray-900 group-hover:text-[#0a5c2f] leading-snug">{p.title}</p>
+            <p className="text-sm font-semibold text-gray-900 group-hover:text-[var(--agora-accent)] leading-snug">{p.title}</p>
             <p className="text-xs text-gray-500">{p.authorName} · {p.evaluationCount} avaliações</p>
             {p.badges.length > 0 && (
               <div className="flex flex-wrap gap-1 mt-1">

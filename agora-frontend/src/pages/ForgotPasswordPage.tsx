@@ -16,7 +16,7 @@ const ForgotPasswordPage = () => {
         <AgoraLogo className='text-white drop-shadow-lg' />
       </div>
 
-      <div className='relative z-10 w-full max-w-md bg-white rounded-xl shadow-2xl p-8 md:p-10'>
+      <div className='relative z-10 w-full max-w-md bg-[var(--agora-panel)] rounded-xl shadow-2xl p-8 md:p-10'>
         <Link 
           to='/login' 
           className='inline-flex items-center gap-2 text-sm text-gray-600 hover:text-gray-900 mb-6 transition-colors'
@@ -60,7 +60,7 @@ const ForgotPasswordPage = () => {
         </form>
 
         <p className='text-center text-sm text-gray-600 mt-6'>
-          Lembrou a senha? <Link to='/login' className='font-bold text-[#0a5c2f]'>Entrar</Link>
+          Lembrou a senha? <Link to='/login' className='font-bold text-[var(--agora-accent)]'>Entrar</Link>
         </p>
       </div>
     </div>

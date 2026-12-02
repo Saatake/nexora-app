@@ -5,9 +5,9 @@ import type { PendingProject } from '../types';
 type Props = { projects: PendingProject[] };
 
 const PendingProjectsList = ({ projects }: Props) => (
-  <div className="mt-6 bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+  <div className="mt-6 bg-[var(--agora-panel)] rounded-2xl border border-gray-100 shadow-sm p-6">
     <div className="flex items-center gap-2 mb-4">
-      <ClipboardList size={18} className="text-[#0a5c2f]" />
+      <ClipboardList size={18} className="text-[var(--agora-accent)]" />
       <h2 className="text-base font-semibold text-gray-800">Projetos Aguardando sua Avaliação</h2>
     </div>
 
@@ -25,11 +25,11 @@ const PendingProjectsList = ({ projects }: Props) => (
               <img src={p.imageUrl} alt={p.title} className="w-12 h-12 rounded-lg object-cover flex-shrink-0" />
             ) : (
               <div className="w-12 h-12 rounded-lg bg-green-50 flex items-center justify-center flex-shrink-0">
-                <ClipboardList size={20} className="text-[#0a5c2f]" />
+                <ClipboardList size={20} className="text-[var(--agora-accent)]" />
               </div>
             )}
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold text-gray-900 truncate group-hover:text-[#0a5c2f]">{p.title}</p>
+              <p className="text-sm font-semibold text-gray-900 truncate group-hover:text-[var(--agora-accent)]">{p.title}</p>
               <p className="text-xs text-gray-500 truncate">{p.authorName} · {p.thematicAreaName}</p>
             </div>
             <div className="text-right flex-shrink-0">

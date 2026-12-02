@@ -13,11 +13,11 @@ const RecentProjectsList = ({ projects, isLoading }: RecentProjectsListProps) =>
     <div className="flex items-center justify-between mb-4">
       <h2
         className="font-bold text-[var(--agora-ink)]"
-        style={{ fontFamily: 'Space Grotesk, sans-serif' }}
+        style={{ fontFamily: 'var(--font-display)' }}
       >
         Projetos recentes
       </h2>
-      <Link to="/projects" className="text-sm text-[#0a5c2f] hover:underline font-medium">
+      <Link to="/projects" className="text-sm text-[var(--agora-accent)] hover:underline font-medium">
         Ver todos
       </Link>
     </div>
@@ -45,7 +45,7 @@ const RecentProjectsList = ({ projects, isLoading }: RecentProjectsListProps) =>
               className="flex items-center justify-between px-6 py-4 hover:bg-[var(--agora-accent-bg)] transition-colors border-b border-[var(--agora-border)] last:border-b-0"
             >
               <div className="flex items-center gap-4">
-                <span className="text-xs font-semibold px-2.5 py-1 rounded bg-green-100 text-[#0a5c2f]">
+                <span className="text-xs font-semibold px-2.5 py-1 rounded bg-green-100 text-[var(--agora-accent)]">
                   {formatCategory(project.category)}
                 </span>
                 <span className="font-medium text-[var(--agora-ink)] text-sm">{project.title}</span>

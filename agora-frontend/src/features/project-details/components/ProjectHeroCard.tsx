@@ -50,7 +50,7 @@ const ProjectHeroCard = ({
 
       <h1
         className="mb-4 text-3xl font-bold leading-tight tracking-tight text-[var(--agora-ink)] sm:text-4xl lg:text-5xl"
-        style={{ fontFamily: 'Space Grotesk, sans-serif' }}
+        style={{ fontFamily: 'var(--font-display)' }}
       >
         {project.title}
       </h1>

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, ChevronDown } from 'lucide-react';
 import { useBookScrollEngine } from '../hero/useBookScrollEngine';
 
-const HEADING_FONT = { fontFamily: 'Space Grotesk, Manrope, sans-serif' } as const;
+const HEADING_FONT = { fontFamily: 'var(--font-display)' } as const;
 
 const useIsMobileView = () => {
   const [isMobile, setIsMobile] = useState(() =>
@@ -22,7 +22,7 @@ const useIsMobileView = () => {
 
 /** Mobile: banner estático (sem trilha longa de scroll nem esticamento vertical). */
 const MobileHero = () => (
-  <section className="relative min-h-[100svh] bg-[#141917] text-white overflow-hidden flex flex-col justify-between pt-24 pb-12">
+  <section className="relative min-h-[100svh] bg-[#101a15] text-white overflow-hidden flex flex-col justify-between pt-24 pb-12">
     <div className="pointer-events-none absolute inset-0 overflow-hidden">
       <img
         src="/book-frames/frame-0082.jpg"
@@ -33,7 +33,7 @@ const MobileHero = () => (
         className="absolute inset-0"
         style={{
           background:
-            'linear-gradient(180deg, rgba(16,22,19,0.78) 0%, rgba(16,22,19,0.32) 38%, rgba(16,22,19,0.72) 78%, #f6f8f7 100%)',
+            'linear-gradient(180deg, rgba(16,22,19,0.78) 0%, rgba(16,22,19,0.32) 38%, rgba(16,22,19,0.72) 78%, #f4f2ec 100%)',
         }}
       />
     </div>
@@ -43,7 +43,7 @@ const MobileHero = () => (
         className="text-3xl sm:text-4xl font-bold tracking-tight leading-[1.1] text-white drop-shadow-sm"
         style={HEADING_FONT}
       >
-        Onde trabalhos acadêmicos ganham <span className="text-[#4ade80]">visibilidade real.</span>
+        Onde trabalhos acadêmicos ganham <span className="text-[#7fdca8]">visibilidade real.</span>
       </h1>
       <p className="text-sm sm:text-base text-slate-200/95 leading-relaxed">
         Publique TCCs, UPXs e iniciações científicas, receba avaliações de professores e
@@ -52,7 +52,7 @@ const MobileHero = () => (
       <div className="flex flex-wrap items-center gap-3 pt-2">
         <Link
           to="/register"
-          className="inline-flex items-center gap-2 rounded-xl bg-[#22c55e] hover:bg-[#16a34a] text-[#052e16] px-5 py-3.5 text-sm font-bold shadow-lg transition-colors"
+          className="inline-flex items-center gap-2 rounded-xl bg-[#34a96c] hover:bg-[#2b9560] text-[#052e16] px-5 py-3.5 text-sm font-bold shadow-lg transition-colors"
         >
           Começar gratuitamente
           <ArrowRight size={17} />
@@ -84,8 +84,8 @@ const DesktopHero = () => {
   } = useBookScrollEngine();
 
   return (
-    <section ref={track} className="relative h-[320vh] bg-[#f6f8f7] text-white">
-      <div className="sticky top-0 h-screen w-full overflow-hidden bg-[#1a1e1c]">
+    <section ref={track} className="relative h-[320vh] bg-[#f4f2ec] text-white">
+      <div className="sticky top-0 h-screen w-full overflow-hidden bg-[#14211b]">
         {/* Primeiro quadro imediato enquanto o canvas ainda não tem imagem */}
         <img
           src="/book-frames/frame-0001.jpg"
@@ -123,7 +123,7 @@ const DesktopHero = () => {
         <div
           ref={endVeil}
           style={{ opacity: 0 }}
-          className="pointer-events-none absolute inset-0 bg-[#f6f8f7] z-10"
+          className="pointer-events-none absolute inset-0 bg-[#f4f2ec] z-10"
         />
 
         <div
@@ -131,7 +131,7 @@ const DesktopHero = () => {
           style={{
             opacity: 0,
             background:
-              'linear-gradient(to bottom, rgba(246,248,247,0) 0%, rgba(246,248,247,0.16) 32%, rgba(246,248,247,0.52) 64%, rgba(246,248,247,0.88) 86%, #f6f8f7 100%)',
+              'linear-gradient(to bottom, rgba(244, 242, 236,0) 0%, rgba(244, 242, 236,0.16) 32%, rgba(244, 242, 236,0.52) 64%, rgba(244, 242, 236,0.88) 86%, #f4f2ec 100%)',
           }}
           className="pointer-events-none absolute inset-x-0 bottom-0 h-56 sm:h-72 z-10"
         />
@@ -148,7 +148,7 @@ const DesktopHero = () => {
               style={HEADING_FONT}
             >
               Onde trabalhos acadêmicos ganham{' '}
-              <span className="text-[#4ade80]">visibilidade real.</span>
+              <span className="text-[#7fdca8]">visibilidade real.</span>
             </h1>
             <p className="text-base sm:text-lg text-slate-200/90 max-w-md leading-relaxed">
               Publique TCCs, UPXs e iniciações científicas, receba avaliações de professores e
@@ -157,7 +157,7 @@ const DesktopHero = () => {
             <div className="flex flex-wrap items-center gap-3 pt-1">
               <Link
                 to="/register"
-                className="inline-flex items-center gap-2 rounded-xl bg-[#22c55e] hover:bg-[#16a34a] text-[#052e16] px-6 py-3.5 text-sm font-bold shadow-lg transition-colors"
+                className="inline-flex items-center gap-2 rounded-xl bg-[#34a96c] hover:bg-[#2b9560] text-[#052e16] px-6 py-3.5 text-sm font-bold shadow-lg transition-colors"
               >
                 Começar gratuitamente
                 <ArrowRight size={17} />
@@ -176,7 +176,7 @@ const DesktopHero = () => {
             className="self-center inline-flex flex-col items-center gap-1 text-xs font-medium text-white/80"
           >
             <span className="tracking-wide">Role para abrir os projetos</span>
-            <ChevronDown size={18} className="animate-bounce text-[#4ade80] motion-reduce:animate-none" />
+            <ChevronDown size={18} className="animate-bounce text-[#7fdca8] motion-reduce:animate-none" />
           </div>
         </div>
 
@@ -187,7 +187,7 @@ const DesktopHero = () => {
           style={{ opacity: 0, willChange: 'transform, opacity' }}
           className="absolute inset-0 z-20 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-24 pb-24 flex items-end lg:items-center pointer-events-none"
         >
-          <div className="max-w-md rounded-2xl border border-white/15 bg-[#141a17]/92 p-6 sm:p-7 shadow-2xl space-y-4">
+          <div className="max-w-md rounded-2xl border border-white/15 bg-[#101a15]/92 p-6 sm:p-7 shadow-2xl space-y-4">
             <h2
               className="text-2xl sm:text-3xl font-bold text-white leading-tight tracking-tight"
               style={HEADING_FONT}
@@ -201,7 +201,7 @@ const DesktopHero = () => {
             <div className="flex flex-wrap items-center gap-3 pt-1">
               <Link
                 to="/register"
-                className="inline-flex items-center gap-2 rounded-xl bg-[#22c55e] hover:bg-[#16a34a] text-[#052e16] px-5 py-3 text-sm font-bold transition-colors"
+                className="inline-flex items-center gap-2 rounded-xl bg-[#34a96c] hover:bg-[#2b9560] text-[#052e16] px-5 py-3 text-sm font-bold transition-colors"
               >
                 Publicar meu projeto
                 <ArrowRight size={16} />
@@ -219,7 +219,7 @@ const DesktopHero = () => {
         <div
           ref={progressBar}
           style={{ opacity: 0, transform: 'scaleX(0)', willChange: 'transform' }}
-          className="pointer-events-none absolute bottom-0 inset-x-0 h-[2px] origin-left bg-[#22c55e] z-30"
+          className="pointer-events-none absolute bottom-0 inset-x-0 h-[2px] origin-left bg-[#34a96c] z-30"
         />
       </div>
     </section>

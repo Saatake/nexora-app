@@ -105,7 +105,7 @@ const HomeHeader = () => {
           </Link>
           <Link
             to="/register"
-            className="inline-flex items-center gap-2 bg-[#22c55e] hover:bg-[#16a34a] text-[#052e16] px-5 py-2.5 rounded-xl text-sm font-bold transition-colors"
+            className="inline-flex items-center gap-2 bg-[#34a96c] hover:bg-[#2b9560] text-[#052e16] px-5 py-2.5 rounded-xl text-sm font-bold transition-colors"
           >
             Criar conta
             <ArrowRight size={15} />
@@ -124,7 +124,7 @@ const HomeHeader = () => {
       </div>
 
       {menuOpen && (
-        <div className="md:hidden border-t border-white/10 bg-[#171e1b] px-4 py-4 space-y-3 shadow-xl">
+        <div className="md:hidden border-t border-white/10 bg-[#13201a] px-4 py-4 space-y-3 shadow-xl">
           <div className="flex flex-col space-y-1">
             {homeNavLinks.map((item) => (
               <a
@@ -148,7 +148,7 @@ const HomeHeader = () => {
             <Link
               to="/register"
               onClick={closeMenu}
-              className="w-full py-2.5 text-center text-sm font-bold text-[#052e16] bg-[#22c55e] rounded-xl hover:bg-[#16a34a]"
+              className="w-full py-2.5 text-center text-sm font-bold text-[#052e16] bg-[#34a96c] rounded-xl hover:bg-[#2b9560]"
             >
               Criar conta
             </Link>

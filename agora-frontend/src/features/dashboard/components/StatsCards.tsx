@@ -34,7 +34,7 @@ const StatsCards = ({ stats }: StatsCardsProps) => (
         >
           <div className="flex items-center justify-between mb-4">
             <div className="h-10 w-10 rounded bg-[var(--agora-accent-bg)] flex items-center justify-center">
-              <Icon size={20} className="text-[#0a5c2f]" />
+              <Icon size={20} className="text-[var(--agora-accent)]" />
             </div>
             <BarChart3 size={14} className="text-[var(--agora-muted)]" />
           </div>

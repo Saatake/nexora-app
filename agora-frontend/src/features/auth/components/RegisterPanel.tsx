@@ -54,7 +54,7 @@ const RegisterPanel = ({
   onSwitchToLogin,
 }: RegisterPanelProps) => (
   <div
-    className={`absolute top-0 left-0 md:left-auto md:right-0 w-full md:w-1/2 h-full bg-white p-8 md:p-10 overflow-y-auto custom-scrollbar transition-transform duration-700 ease-in-out z-10 ${
+    className={`absolute top-0 left-0 md:left-auto md:right-0 w-full md:w-1/2 h-full bg-[var(--agora-panel)] p-8 md:p-10 overflow-y-auto custom-scrollbar transition-transform duration-700 ease-in-out z-10 ${
       !isLogin
         ? 'translate-x-0 opacity-100 pointer-events-auto'
         : 'translate-x-full opacity-0 pointer-events-none md:translate-x-0 md:opacity-100 md:pointer-events-auto'
@@ -205,7 +205,7 @@ const RegisterPanel = ({
               value={formData.course}
               onChange={onFieldChange}
               required
-              className="pl-10 w-full px-4 py-3 border border-gray-300 rounded focus:ring-1 focus:ring-green-800 focus:border-green-800 transition-all font-medium text-gray-800 bg-white appearance-none"
+              className="pl-10 w-full px-4 py-3 border border-gray-300 rounded focus:ring-1 focus:ring-green-800 focus:border-green-800 transition-all font-medium text-gray-800 bg-[var(--agora-panel)] appearance-none"
             >
               <option value="">Selecione seu curso</option>
               {FACENS_COURSES.map((course) => (
@@ -248,7 +248,7 @@ const RegisterPanel = ({
 
         <p className="md:hidden text-center text-sm text-gray-600 mt-6">
           Já tem uma conta?{' '}
-          <button type="button" onClick={onSwitchToLogin} className="font-bold text-[#0a5c2f]">
+          <button type="button" onClick={onSwitchToLogin} className="font-bold text-[var(--agora-accent)]">
             Entrar
           </button>
         </p>

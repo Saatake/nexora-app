@@ -127,7 +127,7 @@ const ProfileEditModal = ({
                         onChange={() => toggleArea(area)}
                         className="w-4 h-4 accent-[#0a5c2f]"
                       />
-                      <span className="text-sm text-[var(--agora-ink)] group-hover:text-[#0a5c2f] transition-colors">
+                      <span className="text-sm text-[var(--agora-ink)] group-hover:text-[var(--agora-accent)] transition-colors">
                         {THEMATIC_AREA_LABELS[area]}
                       </span>
                     </label>

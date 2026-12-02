@@ -29,7 +29,7 @@ const LoginPanel = ({
   onSwitchToRegister,
 }: LoginPanelProps) => (
   <div
-    className={`absolute top-0 left-0 w-full md:w-1/2 h-full bg-white p-8 md:p-10 overflow-y-auto transition-transform duration-700 ease-in-out z-10 ${
+    className={`absolute top-0 left-0 w-full md:w-1/2 h-full bg-[var(--agora-panel)] p-8 md:p-10 overflow-y-auto transition-transform duration-700 ease-in-out z-10 ${
       isLogin
         ? 'translate-x-0 opacity-100 pointer-events-auto'
         : '-translate-x-full opacity-0 pointer-events-none md:translate-x-0 md:opacity-100 md:pointer-events-auto'
@@ -107,7 +107,7 @@ const LoginPanel = ({
           <button
             type="button"
             onClick={onSwitchToRegister}
-            className="font-bold text-[#0a5c2f]"
+            className="font-bold text-[var(--agora-accent)]"
           >
             Registre-se
           </button>

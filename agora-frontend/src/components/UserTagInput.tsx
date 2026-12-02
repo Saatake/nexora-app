@@ -133,7 +133,7 @@ const UserTagInput = ({ value, onChange, excludeIds = [] }: Props) => {
           {value.map((user) => (
             <span
               key={user.id}
-              className="inline-flex items-center gap-2 px-3 py-1 bg-green-100 text-[#0a5c2f] text-xs font-semibold rounded"
+              className="inline-flex items-center gap-2 px-3 py-1 bg-green-100 text-[var(--agora-accent)] text-xs font-semibold rounded"
             >
               {user.photoUrl ? (
                 <img src={user.photoUrl} alt={user.name} className="h-5 w-5 rounded-full object-cover" />

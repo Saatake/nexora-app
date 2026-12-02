@@ -36,7 +36,7 @@ const AuthPage = () => {
         <AgoraLogo className='text-white drop-shadow-lg' />
       </div>
 
-      <div className='relative z-10 w-full max-w-[900px] flex-1 max-h-[650px] bg-white rounded-xl shadow-2xl overflow-hidden flex'>
+      <div className='relative z-10 w-full max-w-[900px] flex-1 max-h-[650px] bg-[var(--agora-panel)] rounded-xl shadow-2xl overflow-hidden flex'>
         <LoginPanel
           isLogin={isLogin}
           loginEmail={loginEmail}

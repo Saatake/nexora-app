@@ -18,7 +18,7 @@ const directions = {
     section: 'border-t border-black/10 pt-6 @2xl:grid @2xl:grid-cols-[10rem_minmax(0,1fr)] @2xl:gap-8',
     heading: 'mb-4 @2xl:mb-0',
     projectGrid: 'gap-6',
-    card: 'rounded-lg border border-black/10 bg-white',
+    card: 'rounded-lg border border-black/10 bg-[var(--agora-panel)]',
   },
   'studio-grid': {
     shell: 'max-w-6xl',
@@ -26,7 +26,7 @@ const directions = {
     section: 'rounded-xl border border-black/10 bg-white/70 p-4 @2xl:p-8',
     heading: 'mb-5 border-b border-black/10 pb-4',
     projectGrid: 'gap-4 @2xl:grid-cols-2',
-    card: 'rounded-lg border border-black/10 bg-white',
+    card: 'rounded-lg border border-black/10 bg-[var(--agora-panel)]',
   },
   'project-spotlight': {
     shell: 'max-w-6xl',
@@ -50,7 +50,7 @@ const directions = {
     section: 'border-t border-black/10 pt-6',
     heading: 'mb-6 @2xl:mb-8',
     projectGrid: 'gap-5 @2xl:grid-cols-12 @2xl:[&>article:first-child]:col-span-12 @2xl:[&>article:not(:first-child)]:col-span-6',
-    card: 'bg-white',
+    card: 'bg-[var(--agora-panel)]',
   },
 };
 
@@ -61,7 +61,7 @@ const heroLayouts = {
     content: '',
   },
   split: {
-    frame: 'grid gap-6 rounded-xl border border-black/10 bg-white p-6 @xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] @xl:items-center @2xl:gap-10 @2xl:p-10',
+    frame: 'grid gap-6 rounded-xl border border-black/10 bg-[var(--agora-panel)] p-6 @xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] @xl:items-center @2xl:gap-10 @2xl:p-10',
     portrait: 'aspect-square w-full max-w-40 rounded-lg @xl:max-w-none',
     content: '',
   },

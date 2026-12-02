@@ -11,7 +11,7 @@ const CriteriaChart = ({ criteriaBars }: CriteriaChartProps) => (
   >
     <h2
       className="font-bold text-[var(--agora-ink)] mb-4"
-      style={{ fontFamily: 'Space Grotesk, sans-serif' }}
+      style={{ fontFamily: 'var(--font-display)' }}
     >
       Média por critério
     </h2>
@@ -27,7 +27,7 @@ const CriteriaChart = ({ criteriaBars }: CriteriaChartProps) => (
               <span className="text-[var(--agora-muted)]">{bar.label}</span>
               <span className="font-semibold text-[var(--agora-ink)]">{bar.value.toFixed(1)}</span>
             </div>
-            <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
+            <div className="h-2 bg-[var(--agora-border)] rounded-full overflow-hidden">
               <div
                 className="h-full rounded-full transition-all"
                 style={{ width: `${(bar.value / 10) * 100}%`, backgroundColor: bar.color }}

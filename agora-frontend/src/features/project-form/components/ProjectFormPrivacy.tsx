@@ -13,7 +13,7 @@ const ProjectFormPrivacy = ({ isPrivate, setIsPrivate }: Props) => (
         type="checkbox"
         checked={isPrivate}
         onChange={(e) => setIsPrivate(e.target.checked)}
-        className="mt-1 h-4 w-4 rounded border-gray-300 text-[#0a5c2f] focus:ring-[#0a5c2f] cursor-pointer"
+        className="mt-1 h-4 w-4 rounded border-gray-300 text-[var(--agora-accent)] focus:ring-[#0a5c2f] cursor-pointer"
       />
       <div className="text-sm">
         <label htmlFor="isPrivate" className="font-semibold text-[var(--agora-ink)] cursor-pointer text-base">

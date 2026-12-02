@@ -93,7 +93,7 @@ const EvaluationFormModal = ({
                   onChange={(e) =>
                     onChange({ ...evaluationData, [key]: Number(e.target.value) })
                   }
-                  className="w-full border border-[var(--agora-border)] rounded-lg px-3 py-2 text-sm bg-white text-[var(--agora-ink)] focus:ring-1 focus:ring-[var(--agora-accent)] outline-none"
+                  className="w-full border border-[var(--agora-border)] rounded-lg px-3 py-2 text-sm bg-[var(--agora-panel)] text-[var(--agora-ink)] focus:ring-1 focus:ring-[var(--agora-accent)] outline-none"
                 />
               </div>
             ))}
