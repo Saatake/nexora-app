@@ -43,6 +43,24 @@ test('external media URLs render only over HTTPS and reject credentials', async 
   assert.equal(getSafeExternalUrl('https://user:secret@cdn.example.org/photo.jpg'), null);
 });
 
+test('internal /api/media/{guid} URLs are accepted for Image and Document blocks while Link requires HTTPS', async () => {
+  const { getSafeMediaUrl, validateProjectContentBlock } = await loadHelpers();
+  const relativeMedia = '/api/media/11111111-2222-3333-4444-555555555555';
+  const localApiMedia = 'http://localhost:5071/api/media/11111111-2222-3333-4444-555555555555';
+  const prodApiMedia = 'https://agoraapp.azurewebsites.net/api/media/11111111-2222-3333-4444-555555555555';
+
+  assert.equal(getSafeMediaUrl(relativeMedia), relativeMedia);
+  assert.equal(getSafeMediaUrl(localApiMedia), localApiMedia);
+  assert.equal(getSafeMediaUrl(prodApiMedia), prodApiMedia);
+  assert.equal(getSafeMediaUrl('/api/media/../bad'), null);
+  assert.equal(getSafeMediaUrl('http://cdn.example.org/photo.jpg'), null);
+
+  assert.equal(validateProjectContentBlock({ type: 'Image', url: relativeMedia, sortOrder: 0 }), null);
+  assert.equal(validateProjectContentBlock({ type: 'Image', url: localApiMedia, sortOrder: 0 }), null);
+  assert.equal(validateProjectContentBlock({ type: 'Document', url: relativeMedia, sortOrder: 0 }), null);
+  assert.ok(validateProjectContentBlock({ type: 'Link', url: relativeMedia, sortOrder: 0 }));
+});
+
 test('content blocks require text or a safe URL for their selected type', async () => {
   const { validateProjectContentBlock } = await loadHelpers();
 

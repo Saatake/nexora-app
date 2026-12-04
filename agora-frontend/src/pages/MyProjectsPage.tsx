@@ -112,7 +112,7 @@ const MyProjectsPage = () => {
               {/* Cover image */}
               <Link to={`/projects/${project.publicId}`} className="block h-36 bg-[var(--agora-bg)] overflow-hidden flex-shrink-0">
                 {project.imageUrl ? (
-                  <img src={project.imageUrl} alt={project.title} className="w-full h-full object-cover" />
+                  <img src={project.imageUrl} alt={project.title} crossOrigin="use-credentials" className="w-full h-full object-cover" />
                 ) : (
                   <div className="w-full h-full flex items-center justify-center">
                     <div className="text-4xl font-black text-[var(--agora-border)] select-none">

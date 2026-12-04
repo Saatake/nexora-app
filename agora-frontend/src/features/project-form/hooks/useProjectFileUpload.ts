@@ -1,6 +1,9 @@
 import React, { useRef, useState } from 'react';
 import api from '@/api/axios';
 
+const isPdfFile = (file: File) =>
+  file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+
 export const useProjectFileUpload = () => {
   const [fileUrl, setFileUrl] = useState('');
   const [isUploading, setIsUploading] = useState(false);
@@ -23,11 +26,40 @@ export const useProjectFileUpload = () => {
   };
 
   const uploadContentDocument = async (file: File): Promise<string> => {
-    if (file.type !== 'application/pdf' || file.size > 20_000_000) throw new Error('Envie um PDF de até 20 MB.');
+    if (!isPdfFile(file) || file.size > 20_000_000) throw new Error('Envie um PDF de até 20 MB.');
     const formData = new FormData(); formData.append('file', file);
     const response = await api.post('/uploads/project-file', formData, { headers: { 'Content-Type': 'multipart/form-data' } });
     if (!response.data.url) throw new Error('O servidor não retornou o endereço do PDF.');
     return response.data.url;
+  };
+
+  const uploadPrimaryPdf = async (file: File): Promise<string | null> => {
+    setUploadError('');
+    if (!isPdfFile(file)) {
+      setUploadError('Envie apenas arquivos no formato PDF.');
+      return null;
+    }
+    if (file.size > 20_000_000) {
+      setUploadError('Arquivo acima de 20 MB.');
+      return null;
+    }
+    try {
+      setIsUploading(true);
+      const formData = new FormData();
+      formData.append('file', file);
+      const response = await api.post('/uploads/project-file', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      const url = (response.data.url as string | undefined) ?? '';
+      setFileUrl(url);
+      setUploadedFileName((response.data.fileName as string | undefined) ?? file.name);
+      return url;
+    } catch {
+      setUploadError('Não foi possível enviar o PDF.');
+      return null;
+    } finally {
+      setIsUploading(false);
+    }
   };
 
   const handleCoverFileSelected = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -65,30 +97,9 @@ export const useProjectFileUpload = () => {
 
   const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
+    event.target.value = '';
     if (!file) return;
-    setUploadError('');
-    if (file.type !== 'application/pdf') {
-      setUploadError('Envie apenas PDF.');
-      return;
-    }
-    if (file.size > 20_000_000) {
-      setUploadError('Arquivo acima de 20MB.');
-      return;
-    }
-    try {
-      setIsUploading(true);
-      const formData = new FormData();
-      formData.append('file', file);
-      const response = await api.post('/uploads/project-file', formData, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      });
-      setFileUrl(response.data.url ?? '');
-      setUploadedFileName(response.data.fileName ?? file.name);
-    } catch {
-      setUploadError('Não foi possível enviar o arquivo.');
-    } finally {
-      setIsUploading(false);
-    }
+    await uploadPrimaryPdf(file);
   };
 
   return {
@@ -98,6 +109,7 @@ export const useProjectFileUpload = () => {
     uploadError,
     setUploadError,
     uploadedFileName,
+    setUploadedFileName,
     imageUrl,
     setImageUrl,
     coverPreview,
@@ -109,6 +121,7 @@ export const useProjectFileUpload = () => {
     handleCoverFileSelected,
     handleCropConfirm,
     handleFileUpload,
+    uploadPrimaryPdf,
     uploadContentImage,
     uploadContentDocument,
   };

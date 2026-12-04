@@ -8,12 +8,13 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "test": "node --experimental-strip-types --test src/features/project-form/projectContent.test.ts src/features/project-form/projectTags.test.ts src/features/project-form/projectSubmission.test.ts src/features/project-form/thematicArea.test.ts src/features/portfolio/types.test.ts"
+    "test": "node --experimental-strip-types --test src/api/media.test.ts src/features/project-details/pdfViewerUtils.test.ts src/features/project-form/projectContent.test.ts src/features/project-form/projectTags.test.ts src/features/project-form/projectSubmission.test.ts src/features/project-form/thematicArea.test.ts src/features/portfolio/types.test.ts"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.2.4",
     "axios": "^1.16.0",
     "lucide-react": "^1.14.0",
+    "pdfjs-dist": "^6.5.438",
     "react": "^19.2.5",
     "react-dom": "^19.2.5",
     "react-easy-crop": "^5.5.7",

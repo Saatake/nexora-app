@@ -1,5 +1,5 @@
-import { ExternalLink, FileText, Video } from 'lucide-react';
-import { getSafeExternalUrl, getYouTubeEmbedUrl } from '@/features/project-form/projectContent';
+import { Download, ExternalLink, FileText, Video } from 'lucide-react';
+import { getSafeExternalUrl, getSafeMediaUrl, getYouTubeEmbedUrl } from '@/features/project-form/projectContent';
 import type { ProjectContentBlock } from '../types';
 
 type Block = ProjectContentBlock;
@@ -8,7 +8,12 @@ const normalizeType = (type: Block['type']): string => typeof type === 'number'
   ? ({ 1: 'Text', 2: 'Image', 3: 'YouTube', 4: 'Document', 5: 'Link' } as Record<number, string>)[type] ?? ''
   : type;
 
-const ProjectContentBlocks = ({ blocks }: { blocks?: Block[] }) => {
+type Props = {
+  blocks?: Block[];
+  onDownloadDocument?: (blockId: number, caption?: string | null) => void;
+};
+
+const ProjectContentBlocks = ({ blocks, onDownloadDocument }: Props) => {
   const ordered = [...(blocks ?? [])].sort((a, b) => a.sortOrder - b.sortOrder);
   if (!ordered.length) return null;
 
@@ -31,13 +36,14 @@ const ProjectContentBlocks = ({ blocks }: { blocks?: Block[] }) => {
         }
 
         if (type === 'Image') {
-          const url = getSafeExternalUrl(block.url);
+          const url = getSafeMediaUrl(block.url);
           return url ? (
             <figure key={block.id}>
               <img
                 src={url}
                 alt={block.caption || 'Imagem do projeto'}
                 loading="lazy"
+                crossOrigin="use-credentials"
                 className="max-h-[44rem] w-full object-contain object-center"
               />
               {block.caption && <figcaption className="mt-3 text-sm text-[var(--agora-muted)]">{block.caption}</figcaption>}
@@ -70,7 +76,26 @@ const ProjectContentBlocks = ({ blocks }: { blocks?: Block[] }) => {
           ) : null;
         }
 
-        if (type === 'Document' || type === 'Link') {
+        if (type === 'Document') {
+          const numericId = Number(block.id);
+          if (!onDownloadDocument || !Number.isFinite(numericId) || numericId <= 0) {
+            return null;
+          }
+          return (
+            <button
+              key={block.id}
+              type="button"
+              onClick={() => onDownloadDocument(numericId, block.caption)}
+              className="flex w-fit items-center gap-3 border-b border-[var(--agora-border)] py-3 text-[var(--agora-accent)] transition-colors hover:border-[var(--agora-accent)]"
+            >
+              <FileText size={19} />
+              <span className="text-sm font-semibold">{block.caption || 'Baixar documento anexo (PDF)'}</span>
+              <Download size={14} className="opacity-70" />
+            </button>
+          );
+        }
+
+        if (type === 'Link') {
           const url = getSafeExternalUrl(block.url);
           return url ? (
             <a
@@ -80,8 +105,8 @@ const ProjectContentBlocks = ({ blocks }: { blocks?: Block[] }) => {
               rel="noreferrer"
               className="flex w-fit items-center gap-3 border-b border-[var(--agora-border)] py-3 text-[var(--agora-accent)] transition-colors hover:border-[var(--agora-accent)]"
             >
-              {type === 'Document' ? <FileText size={19} /> : <ExternalLink size={19} />}
-              <span className="text-sm font-semibold">{block.caption || (type === 'Document' ? 'Abrir documento PDF' : 'Abrir link externo')}</span>
+              <ExternalLink size={19} />
+              <span className="text-sm font-semibold">{block.caption || 'Abrir link externo'}</span>
               <ExternalLink size={14} className="opacity-70" />
             </a>
           ) : null;

@@ -10,6 +10,7 @@ export type ProjectContentBlockDraft = {
 };
 
 const YOUTUBE_VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
+const MEDIA_API_PATH = /^\/api\/media\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const YOUTUBE_HOSTS = new Set([
   'youtube.com',
   'www.youtube.com',
@@ -56,6 +57,26 @@ const isHttpsUrl = (value: string | undefined): boolean => {
   }
 };
 
+const isInternalMediaApiUrl = (value: string | undefined): string | null => {
+  if (!value) return null;
+  const trimmed = value.trim();
+  if (trimmed.startsWith('/')) {
+    return MEDIA_API_PATH.test(trimmed) ? trimmed : null;
+  }
+
+  try {
+    const url = new URL(trimmed);
+    if ((url.protocol === 'https:' || url.protocol === 'http:') &&
+        !url.username && !url.password && !url.search && !url.hash &&
+        MEDIA_API_PATH.test(url.pathname)) {
+      return url.toString();
+    }
+    return null;
+  } catch {
+    return null;
+  }
+};
+
 export const getSafeExternalUrl = (value: string | null | undefined): string | null => {
   if (!value) return null;
   try {
@@ -64,6 +85,11 @@ export const getSafeExternalUrl = (value: string | null | undefined): string | n
   } catch {
     return null;
   }
+};
+
+export const getSafeMediaUrl = (value: string | null | undefined): string | null => {
+  if (!value) return null;
+  return isInternalMediaApiUrl(value) ?? getSafeExternalUrl(value);
 };
 
 export const validateProjectContentBlock = (block: Partial<ProjectContentBlockDraft>): string | null => {
@@ -77,6 +103,7 @@ export const validateProjectContentBlock = (block: Partial<ProjectContentBlockDr
       return null;
     case 'Image':
     case 'Document':
+      return getSafeMediaUrl(block.url) ? null : 'Informe um link HTTPS válido ou mídia enviada pelo Ágora.';
     case 'Link':
       return isHttpsUrl(block.url) ? null : 'Informe um link HTTPS válido.';
     case 'YouTube':

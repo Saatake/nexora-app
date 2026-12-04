@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { lazy, Suspense, useCallback, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ChevronLeft, Eye, EyeOff } from 'lucide-react';
 import AppShell from '@/components/AppShell';
@@ -15,23 +15,31 @@ import AllEvaluationsModal from '@/features/project-details/components/AllEvalua
 import MembersModal from '@/features/project-details/components/MembersModal';
 import ProjectContentBlocks from '@/features/project-details/components/ProjectContentBlocks';
 
+const ProjectPdfViewerModal = lazy(
+  () => import('@/features/project-details/components/ProjectPdfViewerModal'),
+);
+
 const ProjectDetailsPage = () => {
   const navigate = useNavigate();
   const [showProjectPanel, setShowProjectPanel] = useState(false);
   const [showAllEvals, setShowAllEvals] = useState(false);
   const [showMembersModal, setShowMembersModal] = useState(false);
+  const [showPdfViewer, setShowPdfViewer] = useState(false);
   const closeProjectPanel = useCallback(() => setShowProjectPanel(false), []);
 
   const {
-    project, evaluations, isLoading, isDownloading,
+    project, evaluations, isLoading,
     error, setError, projectId, canEvaluate, teamMembers,
-    latestEval, user, handleDownload, refreshProjectAndEvals,
+    latestEval, user, updateDownloadCount, handleDownloadBlock, refreshProjectAndEvals,
   } = useProjectDetails();
 
   const { comments, commentText, setCommentText, isCommenting, handleAddComment } =
     useComments(projectId);
 
   const isProfessor = user?.roleType === 'Professor';
+  const canManageProtection = Boolean(
+    user && project && (user.id === project.authorId || isProfessor),
+  );
 
   const handleAwardBadge = async (badge: string) => {
     if (!projectId) return;
@@ -98,10 +106,9 @@ const ProjectDetailsPage = () => {
           <>
             <ProjectHeroCard
               project={project}
-              isDownloading={isDownloading}
               isAiReviewing={isAiReviewing}
               canShowAiButton={user?.id === project.authorId}
-              onDownload={handleDownload}
+              onOpenPdf={() => setShowPdfViewer(true)}
               onAiReview={handleAiReview}
             />
 
@@ -121,7 +128,10 @@ const ProjectDetailsPage = () => {
                   </p>
                 </section>
 
-                <ProjectContentBlocks blocks={project.contentBlocks} />
+                <ProjectContentBlocks
+                  blocks={project.contentBlocks}
+                  onDownloadDocument={handleDownloadBlock}
+                />
                 {aiReview && (
                   <AiReviewCard
                     aiReview={aiReview}
@@ -142,15 +152,29 @@ const ProjectDetailsPage = () => {
               </div>
             </div>
 
+            {showPdfViewer && (
+              <Suspense fallback={null}>
+                <ProjectPdfViewerModal
+                  projectId={projectId}
+                  projectTitle={project.title}
+                  fallbackFileName={project.originalFileName}
+                  onClose={() => setShowPdfViewer(false)}
+                  onDownloadRecorded={updateDownloadCount}
+                />
+              </Suspense>
+            )}
+
             {showProjectPanel && (
               <ProjectSidebar
                 project={project}
+                projectId={projectId}
                 evaluations={evaluations}
                 latestEval={latestEval}
                 teamMembers={teamMembers}
                 canEvaluate={canEvaluate}
                 hasEvaluated={evaluations.some((e) => e.evaluatorId === user?.id)}
                 isProfessor={isProfessor}
+                canManageProtection={canManageProtection}
                 onClose={closeProjectPanel}
                 onShowEvaluationForm={() => { closeProjectPanel(); setShowEvaluationForm(true); }}
                 onShowAllEvals={() => { closeProjectPanel(); setShowAllEvals(true); }}

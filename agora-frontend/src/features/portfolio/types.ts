@@ -40,6 +40,7 @@ export type PortfolioContributor = {
 
 export type PortfolioProject = {
   id: number;
+  publicId?: string;
   title: string;
   summary: string;
   contribution?: string | null;
@@ -50,6 +51,7 @@ export type PortfolioProject = {
   imageUrl?: string | null;
   githubLink?: string | null;
   fileUrl?: string | null;
+  hasFile?: boolean;
   contentBlocks?: PortfolioContentBlock[];
   contributors?: PortfolioContributor[];
 };

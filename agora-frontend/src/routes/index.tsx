@@ -17,6 +17,7 @@ import ProfilePage from '../pages/ProfilePage';
 import ProjectDetailsPage from '../pages/ProjectDetailsPage';
 import PortfolioEditorPage from '../pages/PortfolioEditorPage';
 import PublicPortfolioPage from '../pages/PublicPortfolioPage';
+import VerifyDocumentPage from '../pages/VerifyDocumentPage';
 
 const PrivateRoute = ({ children }: { children: ReactElement }) => {
   const { isAuthenticated, isLoading } = useAuth();
@@ -44,6 +45,8 @@ const AppRoutes = () => {
         <Route path="/confirmar-email" element={<ConfirmEmailPage />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route path="/portfolio/:slug" element={<PublicPortfolioPage />} />
+        <Route path="/verificar" element={<VerifyDocumentPage />} />
+        <Route path="/verificar/:code" element={<VerifyDocumentPage />} />
         
         <Route 
           path="/dashboard" 

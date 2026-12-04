@@ -25,6 +25,8 @@ export const useEditProject = () => {
   const [authorContribution, setAuthorContribution] = useState('');
   const [authorRole, setAuthorRole] = useState('');
   const [contentBlocks, setContentBlocks] = useState<ProjectContentBlockDraft[]>([]);
+  const [videoPitchUrl, setVideoPitchUrl] = useState('');
+  const [videoPitchCaption, setVideoPitchCaption] = useState('');
   const [advisor, setAdvisor] = useState('');
   const [collaborators, setCollaborators] = useState<CollaboratorUser[]>([]);
   const [isPrivate, setIsPrivate] = useState(false);
@@ -49,12 +51,33 @@ export const useEditProject = () => {
         setSummary(project.summary || '');
         setDescription(project.description);
         setGithubLink(project.githubLink);
-        fileUpload.setFileUrl(project.fileUrl);
+        fileUpload.setFileUrl(project.fileUrl || '');
+        fileUpload.setUploadedFileName(
+          project.originalFileName || (project.hasFile || project.fileUrl ? 'Documento do projeto.pdf' : ''),
+        );
         setThematicArea((project.thematicArea as ThematicArea) || 'TecnologiaInovacao');
         setTags(project.selectedTags?.length ? project.selectedTags : (project.tags || '').split(',').map((tag: string) => tag.trim()).filter(Boolean));
         setAuthorContribution(project.authorContribution || '');
         setAuthorRole(project.authorRole || '');
-        setContentBlocks((project.contentBlocks || []).map((block: Omit<ProjectContentBlockDraft, 'id'> & { id?: string | number }) => ({ ...block, id: String(block.id ?? crypto.randomUUID()) })));
+
+        const rawBlocks = (project.contentBlocks || []) as Array<
+          Omit<ProjectContentBlockDraft, 'id'> & { id?: string | number }
+        >;
+        const pitchBlock = rawBlocks.find((block) => block.type === 'YouTube');
+        if (pitchBlock) {
+          setVideoPitchUrl(pitchBlock.url || '');
+          setVideoPitchCaption(pitchBlock.caption || '');
+        }
+        setContentBlocks(
+          rawBlocks
+            .filter((block) => block.type !== 'YouTube')
+            .map((block, sortOrder) => ({
+              ...block,
+              sortOrder,
+              id: String(block.id ?? crypto.randomUUID()),
+            })),
+        );
+
         setAdvisor(project.advisor || '');
         fileUpload.setImageUrl(project.imageUrl || '');
         setIsPrivate(project.isPrivate || false);
@@ -84,8 +107,11 @@ export const useEditProject = () => {
         authorRole,
         collaborators,
         contentBlocks,
+        videoPitchUrl,
+        videoPitchCaption,
         githubLink,
         fileUrl: fileUpload.fileUrl,
+        requirePdf: true,
       });
       await api.put(`/projects/${id}`, {
         ...submission,
@@ -119,6 +145,8 @@ export const useEditProject = () => {
     authorContribution, setAuthorContribution,
     authorRole, setAuthorRole,
     contentBlocks, setContentBlocks,
+    videoPitchUrl, setVideoPitchUrl,
+    videoPitchCaption, setVideoPitchCaption,
     advisor, setAdvisor,
     collaborators, setCollaborators,
     isPrivate, setIsPrivate,

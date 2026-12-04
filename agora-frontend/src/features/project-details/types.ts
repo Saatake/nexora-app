@@ -38,6 +38,15 @@ export type ProjectContentBlock = {
   sortOrder: number;
 };
 
+export type ProjectDownloadLogItem = {
+  verificationCode: string;
+  downloaderName: string;
+  downloaderRole: string;
+  downloaderCourse?: string | null;
+  action: string;
+  downloadedAt: string;
+};
+
 export type Project = {
   id: number;
   publicId: string;
@@ -51,6 +60,9 @@ export type Project = {
   teamMembers?: string | null;
   githubLink: string;
   fileUrl: string;
+  hasFile?: boolean;
+  originalFileName?: string | null;
+  originalFileSha256?: string | null;
   imageUrl?: string | null;
   authorContribution?: string | null;
   authorRole?: string | null;

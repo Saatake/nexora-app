@@ -1,9 +1,11 @@
 import AppShell from '@/components/AppShell';
 import ImageCropModal from '@/components/ImageCropModal';
 import { useEditProject } from '@/features/project-form/hooks/useEditProject';
+import ProjectFormDocument from '@/features/project-form/components/ProjectFormDocument';
 import ProjectFormBasicInfo from '@/features/project-form/components/ProjectFormBasicInfo';
 import ProjectFormTeam from '@/features/project-form/components/ProjectFormTeam';
 import ProjectFormDescription from '@/features/project-form/components/ProjectFormDescription';
+import ProjectFormVideoPitch from '@/features/project-form/components/ProjectFormVideoPitch';
 import ProjectFormFiles from '@/features/project-form/components/ProjectFormFiles';
 import ProjectFormPrivacy from '@/features/project-form/components/ProjectFormPrivacy';
 import ProjectContentBuilder from '@/features/project-form/components/ProjectContentBuilder';
@@ -19,6 +21,8 @@ const EditProjectPage = () => {
     tags, setTags,
     authorContribution, setAuthorContribution, authorRole, setAuthorRole,
     contentBlocks, setContentBlocks,
+    videoPitchUrl, setVideoPitchUrl,
+    videoPitchCaption, setVideoPitchCaption,
     advisor, setAdvisor,
     collaborators, setCollaborators,
     isPrivate, setIsPrivate,
@@ -47,6 +51,14 @@ const EditProjectPage = () => {
           </div>
         )}
 
+        <ProjectFormDocument
+          fileUrl={fileUpload.fileUrl}
+          uploadedFileName={fileUpload.uploadedFileName}
+          isUploading={fileUpload.isUploading}
+          uploadError={fileUpload.uploadError}
+          onSelectPdf={async (file) => { await fileUpload.uploadPrimaryPdf(file); }}
+        />
+
         <ProjectFormBasicInfo
           title={title} setTitle={setTitle}
           category={category} setCategory={setCategory}
@@ -71,10 +83,11 @@ const EditProjectPage = () => {
           description={description} setDescription={setDescription}
         />
 
-        <ProjectContentBuilder
-          blocks={contentBlocks} onChange={setContentBlocks}
-          uploadImage={fileUpload.uploadContentImage}
-          uploadDocument={fileUpload.uploadContentDocument}
+        <ProjectFormVideoPitch
+          videoPitchUrl={videoPitchUrl}
+          setVideoPitchUrl={setVideoPitchUrl}
+          videoPitchCaption={videoPitchCaption}
+          setVideoPitchCaption={setVideoPitchCaption}
         />
 
         <ProjectFormFiles
@@ -83,6 +96,12 @@ const EditProjectPage = () => {
           coverInputRef={fileUpload.coverInputRef}
           onCoverFileSelected={fileUpload.handleCoverFileSelected}
           onRemoveCover={() => { fileUpload.setCoverPreview(null); fileUpload.setImageUrl(''); }}
+        />
+
+        <ProjectContentBuilder
+          blocks={contentBlocks}
+          onChange={setContentBlocks}
+          uploadImage={fileUpload.uploadContentImage}
         />
 
         <ProjectFormPrivacy isPrivate={isPrivate} setIsPrivate={setIsPrivate} />
@@ -97,7 +116,7 @@ const EditProjectPage = () => {
           </button>
           <button
             type="submit"
-            disabled={isSaving}
+            disabled={isSaving || fileUpload.isUploading}
             className="px-6 py-3 bg-[#0a5c2f] hover:bg-[#084925] disabled:bg-green-300 text-white text-sm font-bold rounded shadow transition-colors"
           >
             {isSaving ? 'Salvando...' : 'Salvar Alterações'}

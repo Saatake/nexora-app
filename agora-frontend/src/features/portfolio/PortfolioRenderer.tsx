@@ -3,7 +3,7 @@ import { ArrowUpRight, Code2, FileText, GraduationCap } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { normalizePortfolioDesignSpec } from './types';
 import type { Portfolio, PortfolioDesignSpec, PortfolioProject, PortfolioProjectCard } from './types';
-import { getSafeExternalUrl, getYouTubeEmbedUrl } from '@/features/project-form/projectContent';
+import { getSafeExternalUrl, getSafeMediaUrl, getYouTubeEmbedUrl } from '@/features/project-form/projectContent';
 
 const palettes = {
   forest: { paper: '#f2f7f3', accent: '#0a5c2f', tint: '#e2f0e7' },
@@ -120,7 +120,7 @@ function PortfolioHero({ portfolio, layout, direction }: { portfolio: Portfolio;
   return (
     <header className={`${classes.frame} ${direction === 'field-notes' ? 'border-l-4 border-(--portfolio-accent) pl-5 @2xl:pl-8' : ''} ${direction === 'gallery-led' ? 'py-10 @2xl:py-16' : ''}`}>
       {photoUrl ? (
-        <img src={photoUrl} alt={portfolio.name} className={`block object-cover ${classes.portrait}`} />
+        <img src={photoUrl} alt={portfolio.name} crossOrigin="use-credentials" className={`block object-cover ${classes.portrait}`} />
       ) : (
         <span aria-hidden="true" className={`grid place-items-center bg-(--portfolio-accent) text-4xl font-bold text-white ${classes.portrait}`}>{initial}</span>
       )}
@@ -165,9 +165,9 @@ function ProjectContentMedia({ project }: { project: PortfolioProject; layout?: 
   if (blocks.length === 0) return null;
 
   const textBlocks = blocks.filter((b) => b.type === 'Text' && b.text?.trim());
-  const imageBlocks = blocks.filter((b) => b.type === 'Image' && getSafeExternalUrl(b.url));
+  const imageBlocks = blocks.filter((b) => b.type === 'Image' && getSafeMediaUrl(b.url));
   const videoBlocks = blocks.filter((b) => b.type === 'YouTube' && b.url && getYouTubeEmbedUrl(b.url));
-  const linkBlocks = blocks.filter((b) => (b.type === 'Document' || b.type === 'Link') && getSafeExternalUrl(b.url));
+  const linkBlocks = blocks.filter((b) => b.type === 'Link' && getSafeExternalUrl(b.url));
 
   return (
     <div className="mt-6 space-y-6" role="group" aria-label={`Materiais do projeto ${project.title}`}>
@@ -184,7 +184,7 @@ function ProjectContentMedia({ project }: { project: PortfolioProject; layout?: 
       {imageBlocks.length > 0 && (
         <div className={`grid gap-4 ${imageBlocks.length === 1 ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'}`}>
           {imageBlocks.map((block, index) => {
-            const url = getSafeExternalUrl(block.url)!;
+            const url = getSafeMediaUrl(block.url)!;
             return (
               <figure key={`img-${block.sortOrder}-${index}`} className="min-w-0">
                 <div className="aspect-[16/10] w-full overflow-hidden rounded-xl border border-black/10 bg-(--portfolio-tint)">
@@ -192,6 +192,7 @@ function ProjectContentMedia({ project }: { project: PortfolioProject; layout?: 
                     src={url}
                     alt={block.caption?.trim() || `Imagem do projeto ${project.title}`}
                     loading="lazy"
+                    crossOrigin="use-credentials"
                     className="size-full object-cover"
                   />
                 </div>
@@ -257,7 +258,7 @@ function ProjectCard({ project, variant, treatment, mediaLayout, direction }: {
   const layout = cardLayouts[variant];
   const imageUrl = safeWebUrl(project.imageUrl);
   const githubLink = safeWebUrl(project.githubLink);
-  const fileUrl = safeWebUrl(project.fileUrl);
+  const hasProtectedMaterial = Boolean(project.hasFile && project.publicId);
 
   return (
     <article className={`flex flex-col overflow-hidden ${directions[direction].card} ${layout.article}`}>
@@ -267,6 +268,7 @@ function ProjectCard({ project, variant, treatment, mediaLayout, direction }: {
             src={imageUrl}
             alt={`Capa do projeto ${project.title}`}
             loading="lazy"
+            crossOrigin="use-credentials"
             className="size-full object-cover"
           />
         </div>
@@ -287,17 +289,17 @@ function ProjectCard({ project, variant, treatment, mediaLayout, direction }: {
           </div>
         )}
         <ProjectContentMedia project={project} layout={mediaLayout} treatment={treatment} />
-        {(githubLink || fileUrl) && (
+        {(githubLink || hasProtectedMaterial) && (
           <div className="mt-2 flex flex-wrap gap-x-4">
             {githubLink && (
               <a href={githubLink} target="_blank" rel="noopener noreferrer" className={linkClass}>
                 <Code2 size={16} aria-hidden="true" /> Código <ArrowUpRight size={14} aria-hidden="true" />
               </a>
             )}
-            {fileUrl && (
-              <a href={fileUrl} target="_blank" rel="noopener noreferrer" className={linkClass}>
+            {hasProtectedMaterial && (
+              <Link to={`/projects/${project.publicId}`} className={linkClass}>
                 <FileText size={16} aria-hidden="true" /> Material <ArrowUpRight size={14} aria-hidden="true" />
-              </a>
+              </Link>
             )}
           </div>
         )}

@@ -13,7 +13,8 @@ import {
   Sun,
   ChevronLeft,
   ChevronRight,
-  BriefcaseBusiness
+  BriefcaseBusiness,
+  ShieldCheck
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../contexts/ThemeContext';
@@ -74,6 +75,9 @@ const AppShell = ({
     { label: 'Ranking', icon: Trophy, to: '/ranking' },
     ...(user?.hasAiAccess
       ? [{ label: 'Meu portfólio', icon: BriefcaseBusiness, to: '/portfolio/edit' }]
+      : []),
+    ...(user?.roleType === 'Professor'
+      ? [{ label: 'Verificar PDF', icon: ShieldCheck, to: '/verificar' }]
       : []),
   ];
 

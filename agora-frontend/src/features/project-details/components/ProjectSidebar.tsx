@@ -1,21 +1,24 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Award, ExternalLink, X } from 'lucide-react';
+import { Award, Check, Copy, ExternalLink, ShieldCheck, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import api from '@/api/axios';
 import EvalBar from './EvalBar';
 import BadgeDetailModal from './BadgeDetailModal';
-import type { Project, Evaluation, ProjectBadge } from '../types';
+import type { Project, Evaluation, ProjectBadge, ProjectDownloadLogItem } from '../types';
 import { BADGE_LABELS, BADGE_COLORS, ALL_BADGES } from '@/constants/badges';
 import { formatThematicArea } from '@/shared/utils/formatters';
 
 type ProjectSidebarProps = {
   project: Project;
+  projectId?: string;
   evaluations: Evaluation[];
   latestEval: Evaluation | null;
   teamMembers: string[];
   canEvaluate: boolean;
   hasEvaluated: boolean;
   isProfessor?: boolean;
+  canManageProtection?: boolean;
   onClose: () => void;
   onShowEvaluationForm: () => void;
   onShowAllEvals: () => void;
@@ -26,12 +29,14 @@ type ProjectSidebarProps = {
 
 const ProjectSidebar = ({
   project,
+  projectId,
   evaluations,
   latestEval,
   teamMembers,
   canEvaluate,
   hasEvaluated,
   isProfessor,
+  canManageProtection = false,
   onClose,
   onShowEvaluationForm,
   onShowAllEvals,
@@ -40,8 +45,43 @@ const ProjectSidebar = ({
   onRemoveBadge,
 }: ProjectSidebarProps) => {
   const [selectedBadge, setSelectedBadge] = useState<ProjectBadge | null>(null);
+  const [downloadLogs, setDownloadLogs] = useState<ProjectDownloadLogItem[]>([]);
+  const [loadedProjectId, setLoadedProjectId] = useState<string | null>(null);
+  const [copiedSha, setCopiedSha] = useState(false);
   const panelRef = useRef<HTMLElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
+
+  const isLoadingLogs = Boolean(canManageProtection && projectId && loadedProjectId !== projectId);
+
+  useEffect(() => {
+    if (!canManageProtection || !projectId) return;
+    let active = true;
+    api
+      .get<ProjectDownloadLogItem[]>(`/projects/${projectId}/downloads`)
+      .then((res) => {
+        if (active) setDownloadLogs(res.data ?? []);
+      })
+      .catch(() => {
+        if (active) setDownloadLogs([]);
+      })
+      .finally(() => {
+        if (active) setLoadedProjectId(projectId);
+      });
+    return () => {
+      active = false;
+    };
+  }, [canManageProtection, projectId]);
+
+  const handleCopySha = async () => {
+    if (!project.originalFileSha256) return;
+    try {
+      await navigator.clipboard.writeText(project.originalFileSha256);
+      setCopiedSha(true);
+      setTimeout(() => setCopiedSha(false), 2000);
+    } catch {
+      // ignora se clipboard estiver indisponível
+    }
+  };
 
   useEffect(() => {
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -293,6 +333,86 @@ const ProjectSidebar = ({
             )}
           </div>
         )}
+      </section>
+    )}
+
+    {/* Proteção e downloads (restrito a Autor e Professor) */}
+    {canManageProtection && (
+      <section className="border-b border-[var(--agora-border)] pb-6 space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <ShieldCheck size={16} className="text-[var(--agora-accent)]" />
+            <h3 className="text-sm font-semibold text-[var(--agora-ink)]">Proteção e downloads</h3>
+          </div>
+          <Link
+            to="/verificar"
+            onClick={onClose}
+            className="text-xs font-semibold text-[var(--agora-accent)] hover:underline"
+          >
+            Verificar cópia
+          </Link>
+        </div>
+
+        {project.originalFileSha256 && (
+          <div className="rounded-lg border border-[var(--agora-border)] bg-[var(--agora-bg)]/70 p-2.5 flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--agora-muted)]">
+                SHA-256 original
+              </p>
+              <p className="truncate font-mono text-[11px] text-[var(--agora-ink)]">
+                {project.originalFileSha256.slice(0, 14)}…{project.originalFileSha256.slice(-10)}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => void handleCopySha()}
+              title="Copiar SHA-256 completo"
+              className="inline-flex shrink-0 items-center gap-1 rounded border border-[var(--agora-border)] bg-[var(--agora-panel)] px-2 py-1 text-[11px] font-semibold text-[var(--agora-ink)] hover:border-[var(--agora-accent)] transition-colors"
+            >
+              {copiedSha ? <Check size={12} className="text-emerald-600" /> : <Copy size={12} />}
+              {copiedSha ? 'Copiado' : 'Copiar'}
+            </button>
+          </div>
+        )}
+
+        <div>
+          <p className="text-xs font-medium text-[var(--agora-muted)] mb-2">Histórico recente de leituras e downloads</p>
+          {isLoadingLogs ? (
+            <p className="text-xs text-[var(--agora-muted)]">Carregando registros...</p>
+          ) : downloadLogs.length === 0 ? (
+            <p className="text-xs text-[var(--agora-muted)]">Nenhum acesso ao PDF registrado ainda.</p>
+          ) : (
+            <ul className="space-y-2 max-h-52 overflow-y-auto pr-1">
+              {downloadLogs.slice(0, 8).map((log) => (
+                <li
+                  key={log.verificationCode}
+                  className="rounded-lg border border-[var(--agora-border)] bg-[var(--agora-bg)]/40 px-3 py-2 text-xs"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-[var(--agora-ink)] truncate">{log.downloaderName}</span>
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                        log.action === 'View'
+                          ? 'bg-slate-200/70 text-slate-700 dark:bg-white/10 dark:text-slate-200'
+                          : 'bg-[var(--agora-accent-bg)] text-[var(--agora-accent)]'
+                      }`}
+                    >
+                      {log.action === 'View' ? 'Leitura' : 'Download'}
+                    </span>
+                  </div>
+                  <div className="mt-1 flex items-center justify-between gap-2 text-[11px] text-[var(--agora-muted)]">
+                    <span className="font-mono">{log.verificationCode}</span>
+                    <span className="tabular-nums">
+                      {new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(
+                        new Date(log.downloadedAt),
+                      )}
+                    </span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       </section>
     )}
 

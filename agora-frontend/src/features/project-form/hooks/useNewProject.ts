@@ -23,51 +23,76 @@ export const useNewProject = () => {
   const [authorContribution, setAuthorContribution] = useState('');
   const [authorRole, setAuthorRole] = useState('');
   const [contentBlocks, setContentBlocks] = useState<ProjectContentBlockDraft[]>([]);
+  const [videoPitchUrl, setVideoPitchUrl] = useState('');
+  const [videoPitchCaption, setVideoPitchCaption] = useState('');
   const [advisor, setAdvisor] = useState('');
   const [collaborators, setCollaborators] = useState<CollaboratorUser[]>([]);
   const [isPrivate, setIsPrivate] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isExtractingPdf, setIsExtractingPdf] = useState(false);
   const [extractMessage, setExtractMessage] = useState('');
+  const [selectedPdfFile, setSelectedPdfFile] = useState<File | null>(null);
   const [error, setError] = useState('');
 
   const fileUpload = useProjectFileUpload();
 
-  const handleExtractFromPdf = async (file: File) => {
+  const handleSelectPrimaryPdf = async (file: File) => {
+    setError('');
+    setExtractMessage('');
+    setSelectedPdfFile(file);
+    const uploaded = await fileUpload.uploadPrimaryPdf(file);
+    if (!uploaded) {
+      setSelectedPdfFile(null);
+    }
+  };
+
+  const handleExtractFromPdf = async (inputFile?: File) => {
+    const file = inputFile ?? selectedPdfFile;
+    if (!file) return;
+
     setError('');
     setExtractMessage('');
     setIsExtractingPdf(true);
+    setSelectedPdfFile(file);
+
     try {
       const formData = new FormData();
       formData.append('file', file);
 
-      const [extractResult, uploadResult] = await Promise.allSettled([
-        api.post<{
-          title?: string;
-          summary?: string;
-          description?: string;
-          category?: ProjectCategory;
-          thematicArea?: ThematicArea;
-          tags?: string[];
-          advisor?: string | null;
-          authorRole?: string | null;
-          authorContribution?: string | null;
-          githubLink?: string | null;
-          contentBlocks?: Array<{
-            type?: string;
-            text?: string | null;
-            url?: string | null;
-            caption?: string | null;
-            sortOrder?: number;
-          }>;
-        }>('/projects/extract-from-pdf', formData, {
-          headers: { 'Content-Type': 'multipart/form-data' },
-        }),
-        fileUpload.uploadContentDocument(file),
-      ]);
+      const needUpload = !fileUpload.fileUrl || inputFile !== selectedPdfFile;
+      const extractPromise = api.post<{
+        title?: string;
+        summary?: string;
+        description?: string;
+        category?: ProjectCategory;
+        thematicArea?: ThematicArea;
+        tags?: string[];
+        advisor?: string | null;
+        authorRole?: string | null;
+        authorContribution?: string | null;
+        githubLink?: string | null;
+        contentBlocks?: Array<{
+          type?: string;
+          text?: string | null;
+          url?: string | null;
+          caption?: string | null;
+          sortOrder?: number;
+        }>;
+      }>('/projects/extract-from-pdf', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+
+      const uploadPromise = needUpload ? fileUpload.uploadPrimaryPdf(file) : Promise.resolve(fileUpload.fileUrl);
+
+      const [extractResult, uploadedUrl] = await Promise.allSettled([extractPromise, uploadPromise]);
 
       if (extractResult.status === 'rejected') {
         throw extractResult.reason;
+      }
+
+      if (uploadedUrl.status === 'fulfilled' && uploadedUrl.value) {
+        fileUpload.setFileUrl(uploadedUrl.value);
+        fileUpload.setUploadedFileName(file.name);
       }
 
       const data = extractResult.value.data;
@@ -105,23 +130,12 @@ export const useNewProject = () => {
         }
       }
 
-      if (uploadResult.status === 'fulfilled' && uploadResult.value) {
-        fileUpload.setFileUrl(uploadResult.value);
-        nextBlocks.push({
-          id: crypto.randomUUID(),
-          type: 'Document',
-          url: uploadResult.value,
-          caption: file.name.slice(0, 300),
-          sortOrder: nextBlocks.length,
-        });
-      }
-
       if (nextBlocks.length > 0) {
         setContentBlocks(nextBlocks.map((block, sortOrder) => ({ ...block, sortOrder })));
       }
 
       setExtractMessage(
-        'Projeto preenchido pela IA (incluindo blocos de conteúdo e PDF anexado)! Revise os dados e adicione imagens ou membros da equipe se desejar.'
+        'Projeto preenchido pela IA com o PDF anexado! Revise os dados e adicione vídeo pitch, capa ou imagens se desejar.',
       );
     } catch (err: unknown) {
       const message =
@@ -147,8 +161,11 @@ export const useNewProject = () => {
         authorRole,
         collaborators,
         contentBlocks,
+        videoPitchUrl,
+        videoPitchCaption,
         githubLink,
         fileUrl: fileUpload.fileUrl,
+        requirePdf: true,
       });
       await api.post('/projects', {
         ...submission,
@@ -181,12 +198,16 @@ export const useNewProject = () => {
     authorContribution, setAuthorContribution,
     authorRole, setAuthorRole,
     contentBlocks, setContentBlocks,
+    videoPitchUrl, setVideoPitchUrl,
+    videoPitchCaption, setVideoPitchCaption,
     advisor, setAdvisor,
     collaborators, setCollaborators,
     isPrivate, setIsPrivate,
     isSaving,
     isExtractingPdf,
     extractMessage,
+    selectedPdfFile,
+    handleSelectPrimaryPdf,
     handleExtractFromPdf,
     error,
     currentUser,

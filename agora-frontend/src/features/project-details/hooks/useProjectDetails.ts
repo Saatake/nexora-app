@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import api from '@/api/axios';
 import { useAuth } from '@/contexts/AuthContext';
+import { parseFilenameFromContentDisposition, sanitizeDownloadFilename } from '../pdfViewerUtils';
 import type { Project, Evaluation } from '../types';
 
 export const useProjectDetails = () => {
@@ -11,7 +12,6 @@ export const useProjectDetails = () => {
   const [project, setProject] = useState<Project | null>(null);
   const [evaluations, setEvaluations] = useState<Evaluation[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [isDownloading, setIsDownloading] = useState(false);
   const [error, setError] = useState('');
 
   const projectId = useMemo(() => id?.trim() ?? '', [id]);
@@ -68,30 +68,48 @@ export const useProjectDetails = () => {
     setProject(projRes.data);
   };
 
-  const handleDownload = async () => {
-    if (!projectId) return;
-    setIsDownloading(true);
-    try {
-      const response = await api.get(`/projects/${projectId}/download`);
-      const url = response.data?.fileUrl as string | undefined;
-      if (url) {
-        window.open(url, '_blank', 'noopener,noreferrer');
-        setProject((prev) =>
-          prev ? { ...prev, downloadCount: prev.downloadCount + 1 } : prev,
-        );
+  const updateDownloadCount = useCallback((nextCount?: number) => {
+    setProject((prev) => {
+      if (!prev) return prev;
+      if (typeof nextCount === 'number' && Number.isFinite(nextCount)) {
+        return { ...prev, downloadCount: nextCount };
       }
+      if (user && prev.authorId === user.id) {
+        return prev;
+      }
+      return { ...prev, downloadCount: prev.downloadCount + 1 };
+    });
+  }, [user]);
+
+  const handleDownloadBlock = useCallback(async (blockId: number, fallbackCaption?: string | null) => {
+    if (!projectId || !Number.isFinite(blockId) || blockId <= 0) return;
+    try {
+      const response = await api.get<Blob>(`/projects/${projectId}/blocks/${blockId}/download`, {
+        responseType: 'blob',
+      });
+      const contentDisposition = response.headers['content-disposition'] as string | undefined;
+      const parsedName = parseFilenameFromContentDisposition(contentDisposition);
+      const filename = sanitizeDownloadFilename(parsedName, fallbackCaption || project?.title || 'documento');
+
+      const blobUrl = URL.createObjectURL(response.data);
+      const link = document.createElement('a');
+      link.href = blobUrl;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+
+      updateDownloadCount();
     } catch {
-      setError('Não foi possível baixar o arquivo.');
-    } finally {
-      setIsDownloading(false);
+      setError('Não foi possível baixar o documento anexo.');
     }
-  };
+  }, [projectId, project, updateDownloadCount]);
 
   return {
     project,
     evaluations,
     isLoading,
-    isDownloading,
     error,
     setError,
     projectId,
@@ -99,7 +117,8 @@ export const useProjectDetails = () => {
     teamMembers,
     latestEval,
     user,
-    handleDownload,
+    updateDownloadCount,
+    handleDownloadBlock,
     refreshProjectAndEvals,
   };
 };
