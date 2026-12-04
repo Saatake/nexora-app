@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Nexora.Api.Helpers;
 using Nexora.Api.Interfaces;
 using System.Security.Claims;
 
@@ -23,14 +24,21 @@ public class UploadsController : ControllerBase
     {
         if (file == null || file.Length == 0) return BadRequest(new { message = "Arquivo vazio." });
         if (file.Length > 20_000_000) return BadRequest(new { message = "Arquivo acima de 20mb." });
-        
+
         if (!string.Equals(Path.GetExtension(file.FileName), ".pdf", StringComparison.OrdinalIgnoreCase))
             return BadRequest(new { message = "Somente aceitos arquivos pdf." });
 
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "anon";
-        var url = await _storageService.UploadFileAsync(file, userId, "project"); 
+        var stored = await _storageService.UploadStoredFileAsync(file, userId, "project");
+        var url = MediaUrlHelper.BuildMediaUrl(stored.PublicId);
 
-        return Ok(new { url, fileName = file.FileName });
+        return Ok(new
+        {
+            url,
+            assetId = stored.PublicId,
+            fileName = stored.OriginalFileName,
+            sha256 = stored.Sha256
+        });
     }
 
     [HttpPost("profile-photo")]
@@ -38,12 +46,19 @@ public class UploadsController : ControllerBase
     public async Task<IActionResult> UploadProfilePhoto(IFormFile file)
     {
         var validationError = ValidateImageInput(file);
-        if (validationError != null) return validationError; 
+        if (validationError != null) return validationError;
 
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "anon";
-        var url = await _storageService.UploadFileAsync(file, userId, "profile");
+        var stored = await _storageService.UploadStoredFileAsync(file, userId, "profile");
+        var url = MediaUrlHelper.BuildMediaUrl(stored.PublicId);
 
-        return Ok(new { url, fileName = file.FileName });
+        return Ok(new
+        {
+            url,
+            assetId = stored.PublicId,
+            fileName = stored.OriginalFileName,
+            sha256 = stored.Sha256
+        });
     }
 
     [HttpPost("project-cover")]
@@ -51,12 +66,19 @@ public class UploadsController : ControllerBase
     public async Task<IActionResult> UploadProjectCover(IFormFile file)
     {
         var validationError = ValidateImageInput(file);
-        if (validationError != null) return validationError; 
+        if (validationError != null) return validationError;
 
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "anon";
-        var url = await _storageService.UploadFileAsync(file, userId, "cover");
+        var stored = await _storageService.UploadStoredFileAsync(file, userId, "cover");
+        var url = MediaUrlHelper.BuildMediaUrl(stored.PublicId);
 
-        return Ok(new { url, fileName = file.FileName });
+        return Ok(new
+        {
+            url,
+            assetId = stored.PublicId,
+            fileName = stored.OriginalFileName,
+            sha256 = stored.Sha256
+        });
     }
 
     [HttpPost("project-content-image")]
@@ -67,8 +89,16 @@ public class UploadsController : ControllerBase
         if (validationError != null) return validationError;
 
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "anon";
-        var url = await _storageService.UploadFileAsync(file, userId, "project-content");
-        return Ok(new { url, fileName = file.FileName });
+        var stored = await _storageService.UploadStoredFileAsync(file, userId, "project-content");
+        var url = MediaUrlHelper.BuildMediaUrl(stored.PublicId);
+
+        return Ok(new
+        {
+            url,
+            assetId = stored.PublicId,
+            fileName = stored.OriginalFileName,
+            sha256 = stored.Sha256
+        });
     }
 
     private IActionResult? ValidateImageInput(IFormFile file)

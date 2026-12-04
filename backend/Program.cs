@@ -12,6 +12,7 @@ using Nexora.Api.Services;
 using Nexora.Api.Interfaces;
 using Nexora.Api.Repositories;
 using Nexora.Api.Middlewares;
+using Nexora.Api.Filters;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.FileProviders;
 using System.Threading.RateLimiting;
@@ -153,6 +154,40 @@ builder.Services.AddRateLimiter(options =>
         });
     });
 
+    options.AddPolicy("project-download", context =>
+    {
+        var userId = context.User.Identity?.IsAuthenticated == true
+            ? context.User.FindFirstValue(ClaimTypes.NameIdentifier)
+            : null;
+        var partitionKey = !string.IsNullOrWhiteSpace(userId)
+            ? $"dl-user:{userId}"
+            : $"dl-ip:{context.Connection.RemoteIpAddress?.ToString() ?? "unknown"}";
+        return RateLimitPartition.GetSlidingWindowLimiter(partitionKey, _ => new SlidingWindowRateLimiterOptions
+        {
+            Window = TimeSpan.FromMinutes(1),
+            SegmentsPerWindow = 6,
+            PermitLimit = 20,
+            QueueLimit = 0
+        });
+    });
+
+    options.AddPolicy("verification", context =>
+    {
+        var userId = context.User.Identity?.IsAuthenticated == true
+            ? context.User.FindFirstValue(ClaimTypes.NameIdentifier)
+            : null;
+        var partitionKey = !string.IsNullOrWhiteSpace(userId)
+            ? $"ver-user:{userId}"
+            : $"ver-ip:{context.Connection.RemoteIpAddress?.ToString() ?? "unknown"}";
+        return RateLimitPartition.GetSlidingWindowLimiter(partitionKey, _ => new SlidingWindowRateLimiterOptions
+        {
+            Window = TimeSpan.FromMinutes(1),
+            SegmentsPerWindow = 6,
+            PermitLimit = 15,
+            QueueLimit = 0
+        });
+    });
+
     options.OnRejected = async (context, cancellationToken) =>
     {
         context.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
@@ -198,7 +233,8 @@ builder.Services.AddCors(options =>
             policy.WithOrigins(allowedCorsOrigins)
                   .AllowAnyHeader()
                   .AllowAnyMethod()
-                  .AllowCredentials();
+                  .AllowCredentials()
+                  .WithExposedHeaders("X-Agora-Verification-Code", "Content-Disposition");
         });
 });
 
@@ -222,8 +258,15 @@ builder.Services.AddHttpClient("portfolio-images", client => client.Timeout = Ti
 builder.Services.AddScoped<IAiReviewService, AiReviewService>();
 builder.Services.AddScoped<IPortfolioAiDraftService, PortfolioAiDraftService>();
 builder.Services.AddScoped<IStorageService, StorageService>();
+builder.Services.AddSingleton<IPdfWatermarkService, PdfWatermarkService>();
+builder.Services.AddScoped<LegacyMediaBackfillService>();
+builder.Services.AddScoped<IMediaUrlMaskingService, MediaUrlMaskingService>();
+builder.Services.AddScoped<MediaUrlMaskingActionFilter>();
 
-builder.Services.AddControllers()
+builder.Services.AddControllers(options =>
+    {
+        options.Filters.AddService<MediaUrlMaskingActionFilter>();
+    })
     .AddJsonOptions(options =>
     {
         options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
@@ -245,6 +288,9 @@ using (var scope = app.Services.CreateScope())
             context.Database.Migrate();
         else
             context.Database.EnsureCreated();
+
+        var backfillService = services.GetRequiredService<LegacyMediaBackfillService>();
+        await backfillService.IndexLegacyMediaAsync();
     }
     catch (Exception ex)
     {

@@ -13,12 +13,12 @@ namespace Nexora.Api.Services;
 public class AiReviewService : IAiReviewService
 {
     private readonly string _apiKey;
-    private readonly HttpClient _httpClient;
+    private readonly IStorageService? _storageService;
 
-    public AiReviewService(IConfiguration configuration, IHttpClientFactory httpClientFactory)
+    public AiReviewService(IConfiguration configuration, IStorageService? storageService = null)
     {
         _apiKey = configuration["Gemini:ApiKey"] ?? throw new InvalidOperationException("Gemini:ApiKey não configurado.");
-        _httpClient = httpClientFactory.CreateClient();
+        _storageService = storageService;
     }
 
     public async Task<AiReviewResult> ReviewProjectAsync(Project project)
@@ -68,17 +68,25 @@ public class AiReviewService : IAiReviewService
 
             GenerateContentResponse response;
 
-            // tenta enviar o PDF como inline data para análise mais profunda
-            if (!string.IsNullOrWhiteSpace(project.FileUrl))
+            // lê o PDF diretamente do armazenamento privado para análise profunda (sem SSRF)
+            if (!string.IsNullOrWhiteSpace(project.FileUrl) && _storageService is not null)
             {
                 try
                 {
-                    var pdfBytes = await _httpClient.GetByteArrayAsync(project.FileUrl);
-                    var pdfBase64 = Convert.ToBase64String(pdfBytes);
+                    var stored = await _storageService.FindStoredFileAsync(project.FileUrl);
+                    var pdfBytes = stored is not null ? await _storageService.ReadAllBytesAsync(stored) : null;
+                    if (pdfBytes is { Length: > 0 })
+                    {
+                        var pdfBase64 = Convert.ToBase64String(pdfBytes);
 
-                    var request = new GenerateContentRequest(textPrompt);
-                    request.AddPart(new InlineData { MimeType = "application/pdf", Data = pdfBase64 });
-                    response = await model.GenerateContent(request);
+                        var request = new GenerateContentRequest(textPrompt);
+                        request.AddPart(new InlineData { MimeType = "application/pdf", Data = pdfBase64 });
+                        response = await model.GenerateContent(request);
+                    }
+                    else
+                    {
+                        response = await model.GenerateContent(textPrompt);
+                    }
                 }
                 catch
                 {

@@ -16,7 +16,8 @@ namespace Nexora.Api.Services;
 public class PortfolioAiDraftService(
     IConfiguration configuration,
     IHttpClientFactory httpClientFactory,
-    IWebHostEnvironment environment) : IPortfolioAiDraftService
+    IWebHostEnvironment environment,
+    IStorageService? storageService = null) : IPortfolioAiDraftService
 {
     public const int MaxRevisionInstructionLength = 1000;
 
@@ -475,7 +476,36 @@ public class PortfolioAiDraftService(
 
     private async Task<(string MimeType, byte[] Bytes)?> TryGetProjectImage(Project project, string? imageUrl, string userId, int remainingBytes)
     {
-        if (remainingBytes <= 0 || !Uri.TryCreate(imageUrl, UriKind.Absolute, out var uri)) return null;
+        if (remainingBytes <= 0 || string.IsNullOrWhiteSpace(imageUrl)) return null;
+
+        if (storageService is not null)
+        {
+            var stored = await storageService.FindStoredFileAsync(imageUrl);
+            if (stored is null ||
+                !string.Equals(stored.OwnerUserId, userId, StringComparison.Ordinal) ||
+                string.Equals(stored.Kind, "project", StringComparison.OrdinalIgnoreCase))
+            {
+                return null;
+            }
+
+            var storedExt = Path.GetExtension(stored.StorageKey).ToLowerInvariant();
+            var storedMime = storedExt switch
+            {
+                ".jpg" or ".jpeg" => "image/jpeg",
+                ".png" => "image/png",
+                ".webp" => "image/webp",
+                _ => null
+            };
+            if (storedMime is null) return null;
+
+            var storedBytes = await storageService.ReadAllBytesAsync(stored);
+            if (storedBytes is null || storedBytes.Length == 0 || storedBytes.Length > Math.Min(MaxImageBytes, remainingBytes))
+                return null;
+
+            return IsExpectedImage(storedBytes, storedMime) ? (storedMime, storedBytes) : null;
+        }
+
+        if (!Uri.TryCreate(imageUrl, UriKind.Absolute, out var uri)) return null;
         var extension = Path.GetExtension(uri.AbsolutePath).ToLowerInvariant();
         var mimeType = extension switch { ".jpg" or ".jpeg" => "image/jpeg", ".png" => "image/png", ".webp" => "image/webp", _ => null };
         if (mimeType is null || uri.UserInfo.Length > 0 || uri.Query.Length > 0 || uri.Fragment.Length > 0 || !IsOwnedStorageUrl(uri, userId)) return null;

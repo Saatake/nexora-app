@@ -246,6 +246,7 @@ public class PortfolioController(AppDbContext db, IPortfolioAiDraftService portf
             .Select(link => new PortfolioProjectResponseDto
             {
                 Id = link.Project!.Id,
+                PublicId = link.Project.PublicId,
                 Title = link.Project.Title,
                 Summary = link.PortfolioSummary ?? link.Project.Summary ?? string.Empty,
                 Contribution = link.Contribution,
@@ -255,15 +256,17 @@ public class PortfolioController(AppDbContext db, IPortfolioAiDraftService portf
                 ThematicArea = link.Project.ThematicArea.ToString(),
                 ImageUrl = link.Project.ImageUrl,
                 GithubLink = string.IsNullOrWhiteSpace(link.Project.GithubLink) ? null : link.Project.GithubLink,
-                FileUrl = string.IsNullOrWhiteSpace(link.Project.FileUrl) ? null : link.Project.FileUrl,
+                FileUrl = null,
+                HasFile = !string.IsNullOrWhiteSpace(link.Project.FileUrl),
                 ContentBlocks = link.Project.ContentBlocks
                     .OrderBy(block => block.SortOrder)
                     .ThenBy(block => block.Id)
                     .Select(block => new ProjectContentBlockResponseDto
                     {
+                        Id = block.Id,
                         Type = block.Type.ToString(),
                         Text = block.Text,
-                        Url = block.Url,
+                        Url = block.Type == Nexora.Api.Enums.ProjectContentBlockType.Document ? null : block.Url,
                         Caption = block.Caption,
                         SortOrder = block.SortOrder
                     }).ToList(),

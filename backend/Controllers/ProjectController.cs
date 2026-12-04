@@ -1,13 +1,19 @@
+using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.EntityFrameworkCore;
+using Nexora.Api.Data;
 using Nexora.Api.Dtos.Requests;
+using Nexora.Api.Dtos.Responses;
 using Nexora.Api.Enums;
 using Nexora.Api.Helpers;
 using Nexora.Api.Interfaces;
 using Nexora.Api.Models;
 using Nexora.Api.Services;
-using System.Security.Claims;
 
 namespace Nexora.Api.Controllers;
 
@@ -20,19 +26,28 @@ public class ProjectController : ControllerBase
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly BadgeService _badgeService;
     private readonly IAiReviewService _aiReviewService;
+    private readonly IStorageService _storageService;
+    private readonly IPdfWatermarkService _watermarkService;
+    private readonly AppDbContext _dbContext;
 
     public ProjectController(
         IProjectService projectService,
         IProjectRepository projectRepository,
         UserManager<ApplicationUser> userManager,
         BadgeService badgeService,
-        IAiReviewService aiReviewService)
+        IAiReviewService aiReviewService,
+        IStorageService storageService,
+        IPdfWatermarkService watermarkService,
+        AppDbContext dbContext)
     {
         _projectService = projectService;
         _projectRepository = projectRepository;
         _userManager = userManager;
         _badgeService = badgeService;
         _aiReviewService = aiReviewService;
+        _storageService = storageService;
+        _watermarkService = watermarkService;
+        _dbContext = dbContext;
     }
 
     [HttpPost("extract-from-pdf")]
@@ -76,9 +91,11 @@ public class ProjectController : ControllerBase
     public async Task<IActionResult> Create([FromBody] CreateProjectRequestDto request)
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-
         if (string.IsNullOrEmpty(userId))
             return Unauthorized();
+
+        if (string.IsNullOrWhiteSpace(request.FileUrl))
+            return BadRequest(new { message = "Envie o arquivo PDF principal do projeto." });
 
         var validationErrors = ProjectSubmissionValidator.Validate(request.ContentBlocks, request.SelectedTags);
         if (validationErrors.Count > 0)
@@ -122,7 +139,7 @@ public class ProjectController : ControllerBase
         if (pageSize < 1) pageSize = 10;
         if (pageSize > 50) pageSize = 50;
 
-        var result = await _projectService.GetMyProjectsAsync(userId, type, page, pageSize);
+        var result = await _projectService.GetMyProjectsAsync(userId, type, page, pageSize, viewerUserId: userId);
         return Ok(result);
     }
 
@@ -149,7 +166,9 @@ public class ProjectController : ControllerBase
         if (pageSize < 1) pageSize = 10;
         if (pageSize > 50) pageSize = 50;
 
-        var result = await _projectService.GetMyProjectsAsync(userId, null, page, pageSize);
+        var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var viewerId = string.Equals(currentUserId, userId, StringComparison.Ordinal) ? currentUserId : null;
+        var result = await _projectService.GetMyProjectsAsync(userId, null, page, pageSize, viewerUserId: viewerId);
         return Ok(result);
     }
 
@@ -173,14 +192,21 @@ public class ProjectController : ControllerBase
         if (!internalId.HasValue)
             return NotFound(new { message = "Projeto não encontrado." });
 
-        var result = await _projectService.GetByIdAsync(internalId.Value);
+        var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var isProfessor = false;
+        if (!string.IsNullOrEmpty(currentUserId))
+        {
+            var currentUser = await _userManager.FindByIdAsync(currentUserId);
+            isProfessor = currentUser?.RoleType == UserRole.Professor;
+        }
+
+        var result = await _projectService.GetByIdAsync(internalId.Value, currentUserId, isProfessor);
 
         if (!result.Succeeded)
             return result.IsNotFound ? NotFound(new { result.Message }) : BadRequest(new { result.Message });
 
         if (result.Data?.IsPrivate == true)
         {
-            var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
             var isAllowed = !string.IsNullOrEmpty(currentUserId) && (
                 result.Data.AuthorId == currentUserId ||
                 result.Data.Collaborators.Any(c => c.Id == currentUserId)
@@ -260,27 +286,167 @@ public class ProjectController : ControllerBase
     }
 
     [HttpGet("{id:guid}/download")]
-    [AllowAnonymous]
-    public async Task<IActionResult> Download(Guid id)
+    [Authorize]
+    [EnableRateLimiting("project-download")]
+    public async Task<IActionResult> Download(Guid id, [FromQuery] string mode = "download", CancellationToken ct = default)
     {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrEmpty(userId))
+            return Unauthorized();
+
         var internalId = await _projectRepository.ResolveIdByPublicIdAsync(id);
         if (!internalId.HasValue)
             return NotFound(new { message = "Projeto não encontrado." });
 
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        var result = await _projectService.GetDownloadAsync(internalId.Value, userId);
-        if (!result.Succeeded)
-            return result.IsNotFound ? NotFound(new { result.Message }) : BadRequest(new { result.Message });
+        var project = await _projectRepository.GetByIdAsync(internalId.Value);
+        if (project is null || !CanAccessProject(project, userId))
+            return NotFound(new { message = "Projeto não encontrado." });
 
-        return Ok(new { fileUrl = result.Message });
+        if (string.IsNullOrWhiteSpace(project.FileUrl))
+            return BadRequest(new { message = "Este projeto não possui arquivo PDF para download." });
+
+        return await StreamWatermarkedPdfAsync(
+            project,
+            project.FileUrl,
+            project.OriginalFileName ?? project.Title,
+            userId,
+            mode,
+            isPrimaryFile: true,
+            ct);
+    }
+
+    [HttpPost("{id:guid}/downloads/{verificationCode}/record-download")]
+    [Authorize]
+    public async Task<IActionResult> RecordDownload(Guid id, string verificationCode, CancellationToken ct = default)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrEmpty(userId))
+            return Unauthorized();
+
+        var internalId = await _projectRepository.ResolveIdByPublicIdAsync(id);
+        if (!internalId.HasValue)
+            return NotFound(new { message = "Projeto não encontrado." });
+
+        var project = await _projectRepository.GetByIdAsync(internalId.Value);
+        if (project is null || !CanAccessProject(project, userId))
+            return NotFound(new { message = "Projeto não encontrado." });
+
+        var normalizedCode = verificationCode.Trim().ToUpperInvariant();
+        var log = await _dbContext.ProjectDownloadLogs.FirstOrDefaultAsync(l =>
+            l.ProjectId == internalId.Value &&
+            l.VerificationCode == normalizedCode &&
+            l.DownloaderUserId == userId, ct);
+
+        if (log is null)
+            return NotFound(new { message = "Registro de leitura não encontrado." });
+
+        if (string.Equals(log.Action, "View", StringComparison.OrdinalIgnoreCase))
+        {
+            log.Action = "Download";
+            if (!string.Equals(project.UserId, userId, StringComparison.Ordinal))
+                project.DownloadCount++;
+
+            await _dbContext.SaveChangesAsync(ct);
+        }
+
+        return Ok(new { downloadCount = project.DownloadCount, action = log.Action });
+    }
+
+    [HttpGet("{id:guid}/blocks/{blockId:int}/download")]
+    [Authorize]
+    [EnableRateLimiting("project-download")]
+    public async Task<IActionResult> DownloadContentBlock(Guid id, int blockId, CancellationToken ct = default)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrEmpty(userId))
+            return Unauthorized();
+
+        var internalId = await _projectRepository.ResolveIdByPublicIdAsync(id);
+        if (!internalId.HasValue)
+            return NotFound(new { message = "Projeto não encontrado." });
+
+        var project = await _projectRepository.GetByIdAsync(internalId.Value);
+        if (project is null || !CanAccessProject(project, userId))
+            return NotFound(new { message = "Projeto não encontrado." });
+
+        var block = project.ContentBlocks.FirstOrDefault(b =>
+            b.Id == blockId && b.Type == ProjectContentBlockType.Document);
+        if (block is null || string.IsNullOrWhiteSpace(block.Url))
+            return NotFound(new { message = "Documento não encontrado." });
+
+        return await StreamWatermarkedPdfAsync(
+            project,
+            block.Url,
+            block.Caption ?? project.Title,
+            userId,
+            mode: "download",
+            isPrimaryFile: false,
+            ct);
+    }
+
+    [HttpGet("{id:guid}/downloads")]
+    [Authorize]
+    public async Task<IActionResult> GetDownloadLogs(Guid id, CancellationToken ct = default)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrEmpty(userId))
+            return Unauthorized();
+
+        var internalId = await _projectRepository.ResolveIdByPublicIdAsync(id);
+        if (!internalId.HasValue)
+            return NotFound(new { message = "Projeto não encontrado." });
+
+        var project = await _projectRepository.GetByIdAsync(internalId.Value);
+        if (project is null)
+            return NotFound(new { message = "Projeto não encontrado." });
+
+        var user = await _userManager.FindByIdAsync(userId);
+        var isAuthor = string.Equals(project.UserId, userId, StringComparison.Ordinal);
+        var isCollaborator = project.Collaborators.Any(c => string.Equals(c.UserId, userId, StringComparison.Ordinal));
+        var isProfessor = user?.RoleType == UserRole.Professor;
+
+        if (!isAuthor && !isCollaborator && (!isProfessor || project.IsPrivate))
+            return Forbid();
+
+        var logs = await _dbContext.ProjectDownloadLogs
+            .AsNoTracking()
+            .Include(l => l.DownloaderUser)
+            .Where(l => l.ProjectId == internalId.Value)
+            .OrderByDescending(l => l.DownloadedAt)
+            .Take(100)
+            .Select(l => new ProjectDownloadLogDto
+            {
+                VerificationCode = l.VerificationCode,
+                DownloaderName = l.DownloaderUser != null ? l.DownloaderUser.Name : "Usuário",
+                DownloaderRole = l.DownloaderUser != null ? l.DownloaderUser.RoleType.ToString() : string.Empty,
+                DownloaderCourse = l.DownloaderUser != null ? l.DownloaderUser.Course : null,
+                Action = l.Action,
+                DownloadedAt = l.DownloadedAt
+            })
+            .ToListAsync(ct);
+
+        return Ok(logs);
     }
 
     [HttpPost("{id:guid}/ai-review")]
     [Authorize]
+    [EnableRateLimiting("portfolio-ai")]
     public async Task<IActionResult> AiReview(Guid id)
     {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrEmpty(userId))
+            return Unauthorized();
+
+        var user = await _userManager.FindByIdAsync(userId);
+        if (!FeatureAccessHelper.HasAiAccess(user))
+            return StatusCode(403, new { message = "Recurso exclusivo para contas habilitadas." });
+
         var internalId = await _projectRepository.ResolveIdByPublicIdAsync(id);
         if (!internalId.HasValue)
+            return NotFound(new { message = "Projeto não encontrado." });
+
+        var project = await _projectRepository.GetByIdAsync(internalId.Value);
+        if (project is null || !CanAccessProject(project, userId))
             return NotFound(new { message = "Projeto não encontrado." });
 
         var result = await _projectService.GenerateAiReviewAsync(internalId.Value);
@@ -329,5 +495,85 @@ public class ProjectController : ControllerBase
             return result.IsNotFound ? NotFound(new { result.Message }) : BadRequest(new { result.Message });
 
         return Ok(new { result.Message });
+    }
+
+    private static bool CanAccessProject(Project project, string? userId) =>
+        !project.IsPrivate ||
+        (!string.IsNullOrEmpty(userId) && (
+            string.Equals(project.UserId, userId, StringComparison.Ordinal) ||
+            project.Collaborators.Any(c => string.Equals(c.UserId, userId, StringComparison.Ordinal))));
+
+    private async Task<IActionResult> StreamWatermarkedPdfAsync(
+        Project project,
+        string fileReference,
+        string? preferredFileName,
+        string userId,
+        string mode,
+        bool isPrimaryFile,
+        CancellationToken ct)
+    {
+        var storedFile = await _storageService.FindStoredFileAsync(fileReference, ct);
+        if (storedFile is null)
+            return NotFound(new { message = "Arquivo PDF não encontrado no armazenamento." });
+
+        var pdfBytes = await _storageService.ReadAllBytesAsync(storedFile, ct);
+        if (pdfBytes is null || pdfBytes.Length == 0)
+            return NotFound(new { message = "Arquivo PDF indisponível no momento." });
+
+        var originalSha256 = _watermarkService.ComputeSha256Hex(pdfBytes);
+        if (string.IsNullOrWhiteSpace(storedFile.Sha256))
+            storedFile.Sha256 = originalSha256;
+
+        if (isPrimaryFile)
+        {
+            if (string.IsNullOrWhiteSpace(project.OriginalFileSha256))
+                project.OriginalFileSha256 = originalSha256;
+            if (string.IsNullOrWhiteSpace(project.OriginalFileName) && !string.IsNullOrWhiteSpace(storedFile.OriginalFileName))
+                project.OriginalFileName = storedFile.OriginalFileName;
+        }
+
+        var isViewMode = string.Equals(mode, "view", StringComparison.OrdinalIgnoreCase);
+        var action = isViewMode ? "View" : "Download";
+        var verificationCode = _watermarkService.GenerateVerificationCode();
+        var downloadedAt = DateTime.UtcNow;
+
+        var stamped = _watermarkService.ApplyInvisibleWatermark(
+            pdfBytes,
+            new WatermarkMetadata(
+                project.PublicId,
+                project.User?.Name ?? "Autor Ágora",
+                verificationCode,
+                downloadedAt));
+
+        var remoteIp = HttpContext?.Connection?.RemoteIpAddress?.ToString();
+        var ipHash = string.IsNullOrWhiteSpace(remoteIp)
+            ? null
+            : Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(remoteIp)));
+
+        _dbContext.ProjectDownloadLogs.Add(new ProjectDownloadLog
+        {
+            VerificationCode = verificationCode,
+            ProjectId = project.Id,
+            DownloaderUserId = userId,
+            Action = action,
+            DownloadedAt = downloadedAt,
+            WatermarkSignature = stamped.SignatureHex,
+            IpAddressHash = ipHash
+        });
+
+        if (!isViewMode && !string.Equals(project.UserId, userId, StringComparison.Ordinal))
+            project.DownloadCount++;
+
+        await _dbContext.SaveChangesAsync(ct);
+
+        Response.Headers["X-Agora-Verification-Code"] = verificationCode;
+        Response.Headers.CacheControl = "private, no-store";
+
+        var baseName = !string.IsNullOrWhiteSpace(preferredFileName)
+            ? preferredFileName.Trim()
+            : (!string.IsNullOrWhiteSpace(storedFile.OriginalFileName) ? storedFile.OriginalFileName : "documento-agora.pdf");
+        var downloadName = baseName.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) ? baseName : $"{baseName}.pdf";
+
+        return File(stamped.PdfBytes, "application/pdf", downloadName);
     }
 }

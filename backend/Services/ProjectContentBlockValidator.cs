@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using Nexora.Api.Dtos.Requests;
 using Nexora.Api.Enums;
+using Nexora.Api.Helpers;
 
 namespace Nexora.Api.Services;
 
@@ -36,6 +37,9 @@ public static partial class ProjectContentBlockValidator
                     break;
                 case ProjectContentBlockType.Image:
                 case ProjectContentBlockType.Document:
+                    if (!IsSecureHttpUrl(block.Url) && !MediaUrlHelper.TryExtractPublicId(block.Url, out _))
+                        errors.Add("Cada imagem ou documento precisa ter uma URL segura ou mídia enviada pelo Ágora.");
+                    break;
                 case ProjectContentBlockType.Link:
                     if (!IsSecureHttpUrl(block.Url))
                         errors.Add("Cada imagem, documento ou link precisa ter uma URL HTTPS válida.");

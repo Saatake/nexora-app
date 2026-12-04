@@ -16,6 +16,9 @@ public class ProjectResponseDto
     public string? TeamMembers { get; set; }
     public string GithubLink { get; set; } = string.Empty;
     public string FileUrl { get; set; } = string.Empty;
+    public bool HasFile { get; set; }
+    public string? OriginalFileName { get; set; }
+    public string? OriginalFileSha256 { get; set; }
     public string? ImageUrl { get; set; }
     public string? AuthorContribution { get; set; }
     public string? AuthorRole { get; set; }

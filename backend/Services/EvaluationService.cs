@@ -58,7 +58,7 @@ public class EvaluationService : IEvaluationService
     public async Task<IEnumerable<EvaluationResponseDto>> GetByProjectIdAsync(int projectId)
     {
         var evaluations = await _evaluationRepository.GetByProjectIdAsync(projectId);
-        return evaluations.Select(MapToDto);
+        return evaluations.Select(MapToDto).ToList();
     }
 
     private static EvaluationResponseDto MapToDto(Evaluation e)

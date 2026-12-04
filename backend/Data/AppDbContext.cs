@@ -19,6 +19,8 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<ProjectContentBlock> ProjectContentBlocks { get; set; }
     public DbSet<Portfolio> Portfolios { get; set; }
     public DbSet<PortfolioProject> PortfolioProjects { get; set; }
+    public DbSet<StoredFile> StoredFiles { get; set; }
+    public DbSet<ProjectDownloadLog> ProjectDownloadLogs { get; set; }
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -95,5 +97,30 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
             .HasOne(p => p.Project)
             .WithMany()
             .HasForeignKey(p => p.ProjectId);
+
+        builder.Entity<Project>()
+            .HasIndex(p => p.OriginalFileSha256);
+
+        builder.Entity<StoredFile>()
+            .HasIndex(sf => sf.PublicId)
+            .IsUnique();
+        builder.Entity<StoredFile>()
+            .HasIndex(sf => sf.Sha256);
+        builder.Entity<StoredFile>()
+            .HasIndex(sf => sf.LegacySourceUrl);
+
+        builder.Entity<ProjectDownloadLog>()
+            .HasIndex(dl => dl.VerificationCode)
+            .IsUnique();
+        builder.Entity<ProjectDownloadLog>()
+            .HasOne(dl => dl.Project)
+            .WithMany(p => p.DownloadLogs)
+            .HasForeignKey(dl => dl.ProjectId)
+            .OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<ProjectDownloadLog>()
+            .HasOne(dl => dl.DownloaderUser)
+            .WithMany()
+            .HasForeignKey(dl => dl.DownloaderUserId)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }

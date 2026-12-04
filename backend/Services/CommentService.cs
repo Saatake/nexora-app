@@ -32,7 +32,7 @@ public class CommentService : ICommentService
     public async Task<IEnumerable<CommentResponseDto>> GetByProjectIdAsync(int projectId)
     {
         var comments = await _commentRepository.GetByProjectIdAsync(projectId);
-        return comments.Select(MapToDto);
+        return comments.Select(MapToDto).ToList();
     }
 
     private static CommentResponseDto MapToDto(Comment c)

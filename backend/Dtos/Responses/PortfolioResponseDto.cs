@@ -18,6 +18,7 @@ public class PortfolioResponseDto
 public class PortfolioProjectResponseDto
 {
     public int Id { get; set; }
+    public Guid PublicId { get; set; }
     public string Title { get; set; } = string.Empty;
     public string Summary { get; set; } = string.Empty;
     public string? Contribution { get; set; }
@@ -28,6 +29,7 @@ public class PortfolioProjectResponseDto
     public string? ImageUrl { get; set; }
     public string? GithubLink { get; set; }
     public string? FileUrl { get; set; }
+    public bool HasFile { get; set; }
     public List<ProjectContentBlockResponseDto> ContentBlocks { get; set; } = new();
     public List<PortfolioContributorResponseDto> Contributors { get; set; } = new();
 }

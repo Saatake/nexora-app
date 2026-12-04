@@ -36,6 +36,12 @@ public class Project
     
     public string FileUrl { get; set; } = string.Empty;
 
+    [MaxLength(64)]
+    public string? OriginalFileSha256 { get; set; }
+
+    [MaxLength(260)]
+    public string? OriginalFileName { get; set; }
+
     [Required]
     public ProjectCategory Category { get; set; }
     
@@ -65,6 +71,7 @@ public class Project
     public ICollection<ProjectCollaborator> Collaborators { get; set; } = new List<ProjectCollaborator>();
     public ICollection<ProjectBadge> Badges { get; set; } = new List<ProjectBadge>();
     public ICollection<ProjectContentBlock> ContentBlocks { get; set; } = new List<ProjectContentBlock>();
+    public ICollection<ProjectDownloadLog> DownloadLogs { get; set; } = new List<ProjectDownloadLog>();
 
     // indica se o projeto é privado ou público
     public bool IsPrivate { get; set; } = false;

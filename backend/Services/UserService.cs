@@ -43,7 +43,7 @@ public class UserService : IUserService
         user.Name = model.Name;
         user.Course = model.Course;
         user.Bio = model.Bio;
-        user.PhotoUrl = model.PhotoUrl;
+        user.PhotoUrl = MediaUrlHelper.NormalizeToCanonicalMediaUrl(model.PhotoUrl);
         user.Interests = model.Interests;
         user.Formation = model.Formation;
 
@@ -108,7 +108,7 @@ public class UserService : IUserService
             .Take(pageSize)
             .ToListAsync();
 
-        return users.Select(MapToDto);
+        return users.Select(MapToDto).ToList();
     }
 
     private static UserResponseDto MapToDto(ApplicationUser u) => new()

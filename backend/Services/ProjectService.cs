@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Nexora.Api.Dtos.Requests;
 using Nexora.Api.Dtos.Responses;
 using Nexora.Api.Enums;
+using Nexora.Api.Helpers;
 using Nexora.Api.Interfaces;
 using Nexora.Api.Models;
 using Nexora.Api.Results;
@@ -13,16 +14,25 @@ public class ProjectService : IProjectService
     private readonly IProjectRepository _projectRepository;
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly IAiReviewService _aiReviewService;
+    private readonly IStorageService? _storageService;
 
-    public ProjectService(IProjectRepository projectRepository, UserManager<ApplicationUser> userManager, IAiReviewService aiReviewService)
+    public ProjectService(
+        IProjectRepository projectRepository,
+        UserManager<ApplicationUser> userManager,
+        IAiReviewService aiReviewService,
+        IStorageService? storageService = null)
     {
         _projectRepository = projectRepository;
         _userManager = userManager;
         _aiReviewService = aiReviewService;
+        _storageService = storageService;
     }
 
     public async Task<ProjectResponseDto> CreateProjectAsync(CreateProjectRequestDto request, string userId)
     {
+        var normalizedFileUrl = MediaUrlHelper.NormalizeToCanonicalMediaUrl(request.FileUrl) ?? string.Empty;
+        var normalizedImageUrl = MediaUrlHelper.NormalizeToCanonicalMediaUrl(request.ImageUrl);
+
         var project = new Project
         {
             Title = request.Title,
@@ -33,8 +43,8 @@ public class ProjectService : IProjectService
             Advisor = request.Advisor,
             TeamMembers = request.TeamMembers,
             GithubLink = request.GithubLink,
-            FileUrl = request.FileUrl,
-            ImageUrl = request.ImageUrl,
+            FileUrl = normalizedFileUrl,
+            ImageUrl = normalizedImageUrl,
             AuthorContribution = request.AuthorContribution?.Trim(),
             AuthorRole = request.AuthorRole?.Trim(),
             Category = request.Category,
@@ -44,6 +54,8 @@ public class ProjectService : IProjectService
             ContentBlocks = MapContentBlocks(request.ContentBlocks)
         };
 
+        await PopulateOriginalFileMetadataAsync(project);
+
         var created = await _projectRepository.CreateAsync(project);
 
         var collaborators = GetCollaborators(request.Collaborators, request.CollaboratorIds);
@@ -51,13 +63,13 @@ public class ProjectService : IProjectService
             await _projectRepository.SetCollaboratorsAsync(created.Id, collaborators);
 
         var full = await _projectRepository.GetByIdAsync(created.Id);
-        return MapToDto(full!);
+        return MapToDto(full!, userId, viewerIsProfessor: false);
     }
 
     public async Task<IEnumerable<ProjectResponseDto>> GetFeedAsync()
     {
         var projects = await _projectRepository.GetAllAsync();
-        return projects.Select(MapToDto);
+        return projects.Select(p => MapToDto(p)).ToList();
     }
 
     public async Task<PagedResponseDto<ProjectResponseDto>> GetFeedAsync(string? search, ProjectCategory? category, ThematicArea? thematicArea, double? minGrade, string? sort, int page, int pageSize)
@@ -66,27 +78,27 @@ public class ProjectService : IProjectService
 
         return new PagedResponseDto<ProjectResponseDto>
         {
-            Items = items.Select(MapToDto),
+            Items = items.Select(p => MapToDto(p)).ToList(),
             Page = page,
             PageSize = pageSize,
             TotalCount = totalCount
         };
     }
 
-    public async Task<PagedResponseDto<ProjectResponseDto>> GetMyProjectsAsync(string userId, ProjectCategory? category, int page, int pageSize)
+    public async Task<PagedResponseDto<ProjectResponseDto>> GetMyProjectsAsync(string userId, ProjectCategory? category, int page, int pageSize, string? viewerUserId = null)
     {
         var (items, totalCount) = await _projectRepository.GetByUserAsync(userId, category, page, pageSize);
 
         return new PagedResponseDto<ProjectResponseDto>
         {
-            Items = items.Select(MapToDto),
+            Items = items.Select(p => MapToDto(p, viewerUserId)).ToList(),
             Page = page,
             PageSize = pageSize,
             TotalCount = totalCount
         };
     }
 
-    public async Task<ProjectResult> GetByIdAsync(int id)
+    public async Task<ProjectResult> GetByIdAsync(int id, string? viewerUserId = null, bool viewerIsProfessor = false)
     {
         var project = await _projectRepository.GetByIdAsync(id);
         if (project == null)
@@ -95,7 +107,7 @@ public class ProjectService : IProjectService
         return new ProjectResult
         {
             Succeeded = true,
-            Data = MapToDto(project)
+            Data = MapToDto(project, viewerUserId, viewerIsProfessor)
         };
     }
 
@@ -108,6 +120,9 @@ public class ProjectService : IProjectService
         if (project.UserId != userId)
             return new ProjectResult { Succeeded = false, IsForbidden = true, Message = "você não tem permissão para editar este projeto." };
 
+        var normalizedFileUrl = MediaUrlHelper.NormalizeToCanonicalMediaUrl(model.FileUrl) ?? string.Empty;
+        var fileChanged = !string.Equals(project.FileUrl, normalizedFileUrl, StringComparison.Ordinal);
+
         project.Title = model.Title;
         project.Description = model.Description;
         project.Summary = model.Summary;
@@ -116,12 +131,15 @@ public class ProjectService : IProjectService
         project.Advisor = model.Advisor;
         project.TeamMembers = model.TeamMembers;
         project.GithubLink = model.GithubLink;
-        project.FileUrl = model.FileUrl;
-        project.ImageUrl = model.ImageUrl;
+        project.FileUrl = normalizedFileUrl;
+        project.ImageUrl = MediaUrlHelper.NormalizeToCanonicalMediaUrl(model.ImageUrl);
         project.AuthorContribution = model.AuthorContribution?.Trim();
         project.AuthorRole = model.AuthorRole?.Trim();
         project.Category = model.Category;
         project.IsPrivate = model.IsPrivate;
+
+        if (fileChanged || string.IsNullOrWhiteSpace(project.OriginalFileSha256))
+            await PopulateOriginalFileMetadataAsync(project);
 
         if (model.ContentBlocks is not null)
         {
@@ -134,7 +152,7 @@ public class ProjectService : IProjectService
         await _projectRepository.SetCollaboratorsAsync(project.Id, GetCollaborators(model.Collaborators, model.CollaboratorIds));
 
         var updated = await _projectRepository.GetByIdAsync(project.Id);
-        return new ProjectResult { Succeeded = true, Message = "projeto atualizado com sucesso!", Data = MapToDto(updated!) };
+        return new ProjectResult { Succeeded = true, Message = "projeto atualizado com sucesso!", Data = MapToDto(updated!, userId, viewerIsProfessor: false) };
     }
 
     public async Task<ProjectResult> DeleteAsync(int id, string userId)
@@ -173,7 +191,7 @@ public class ProjectService : IProjectService
 
         return new PagedResponseDto<ProjectResponseDto>
         {
-            Items = items.Select(MapToDto),
+            Items = items.Select(p => MapToDto(p)).ToList(),
             Page = page,
             PageSize = pageSize,
             TotalCount = totalCount
@@ -212,8 +230,12 @@ public class ProjectService : IProjectService
         _ => area.ToString()
     };
 
-    private static ProjectResponseDto MapToDto(Project p)
+    private static ProjectResponseDto MapToDto(Project p, string? viewerUserId = null, bool viewerIsProfessor = false)
     {
+        var isAuthor = !string.IsNullOrEmpty(viewerUserId) && string.Equals(p.UserId, viewerUserId, StringComparison.Ordinal);
+        var canSeeSha256 = isAuthor || viewerIsProfessor;
+        var hasFile = !string.IsNullOrWhiteSpace(p.FileUrl);
+
         double? communityAvg = null;
         double? professorAvg = null;
         double? weightedAvg = null;
@@ -258,7 +280,10 @@ public class ProjectService : IProjectService
             Advisor = p.Advisor,
             TeamMembers = p.TeamMembers,
             GithubLink = p.GithubLink,
-            FileUrl = p.FileUrl,
+            FileUrl = isAuthor ? p.FileUrl : string.Empty,
+            HasFile = hasFile,
+            OriginalFileName = p.OriginalFileName,
+            OriginalFileSha256 = canSeeSha256 ? p.OriginalFileSha256 : null,
             ImageUrl = p.ImageUrl,
             AuthorContribution = p.AuthorContribution,
             AuthorRole = p.AuthorRole,
@@ -281,9 +306,10 @@ public class ProjectService : IProjectService
                 .ThenBy(block => block.Id)
                 .Select(block => new ProjectContentBlockResponseDto
                 {
+                    Id = block.Id,
                     Type = block.Type.ToString(),
                     Text = block.Text,
-                    Url = block.Url,
+                    Url = block.Type == ProjectContentBlockType.Document && !isAuthor ? null : block.Url,
                     Caption = block.Caption,
                     SortOrder = block.SortOrder
                 }).ToList() ?? new(),
@@ -335,12 +361,30 @@ public class ProjectService : IProjectService
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
 
+    private async Task PopulateOriginalFileMetadataAsync(Project project)
+    {
+        if (_storageService is null || string.IsNullOrWhiteSpace(project.FileUrl))
+            return;
+
+        var storedPdf = await _storageService.FindStoredFileAsync(project.FileUrl);
+        if (storedPdf is null)
+            return;
+
+        if (!string.IsNullOrWhiteSpace(storedPdf.Sha256))
+            project.OriginalFileSha256 = storedPdf.Sha256;
+
+        if (!string.IsNullOrWhiteSpace(storedPdf.OriginalFileName))
+            project.OriginalFileName = storedPdf.OriginalFileName;
+    }
+
     private static ICollection<ProjectContentBlock> MapContentBlocks(IEnumerable<ProjectContentBlockRequestDto>? blocks) =>
         blocks?.Select(block => new ProjectContentBlock
         {
             Type = block.Type,
             Text = block.Text?.Trim(),
-            Url = block.Url?.Trim(),
+            Url = block.Type is ProjectContentBlockType.Image or ProjectContentBlockType.Document
+                ? MediaUrlHelper.NormalizeToCanonicalMediaUrl(block.Url)
+                : block.Url?.Trim(),
             Caption = block.Caption?.Trim(),
             SortOrder = block.SortOrder
         }).ToList() ?? new List<ProjectContentBlock>();
