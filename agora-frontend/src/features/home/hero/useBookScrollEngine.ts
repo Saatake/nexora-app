@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { clamp } from './math';
-import { TOTAL_FRAMES, findNearestFrame, loadBookFrames, type FrameStore } from './bookFrames';
+import { TOTAL_FRAMES, createBookFrames, findNearestFrame, type BookFrames } from './bookFrames';
 import { createParticles, drawSparkles } from './sparkles';
 
 export type HeroRefs = {
@@ -65,14 +65,13 @@ export const useBookScrollEngine = () => {
   const scrollHint = useRef<HTMLDivElement>(null);
   const progressBar = useRef<HTMLDivElement>(null);
   const [firstFrameReady, setFirstFrameReady] = useState(false);
-  const storeRef = useRef<FrameStore>(new Array(TOTAL_FRAMES).fill(null));
   const particlesRef = useRef(createParticles(22));
 
   useEffect(() => {
     const refs: HeroRefs = {
       track, canvas, sparkles, intro, leftScrim, outro, bottomBlend, endVeil, scrollHint, progressBar,
     };
-    const store = storeRef.current;
+    let frames: BookFrames | null = null;
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     let rafId = 0;
@@ -171,13 +170,15 @@ export const useBookScrollEngine = () => {
       const upper = Math.min(TOTAL_FRAMES - 1, lower + 1);
       const mix = exact - lower;
 
+      if (!frames) return;
+      const store = frames.store;
       const base = findNearestFrame(store, lower);
       if (!base) return;
       drawCover(mainCtx, base, cw, ch, 1);
 
       // Mescla com o próximo quadro: elimina o "degrau" entre quadros.
       if (mix > 0.015 && store[upper] && store[upper] !== base) {
-        drawCover(mainCtx, store[upper], cw, ch, mix);
+        drawCover(mainCtx, store[upper]!, cw, ch, mix);
       }
       mainCtx.globalAlpha = 1;
     };
@@ -233,6 +234,8 @@ export const useBookScrollEngine = () => {
       visible =
         window.scrollY + viewportH > trackTop - 100 &&
         window.scrollY < trackTop + trackHeight + 100;
+      // Decodifica em volta de onde o livro vai chegar, não de onde ele está.
+      frames?.focus(Math.round(target * (TOTAL_FRAMES - 1)));
       schedule();
     };
 
@@ -247,11 +250,12 @@ export const useBookScrollEngine = () => {
     readScroll();
     smooth = target;
 
-    const stopLoading = loadBookFrames(store, (index) => {
-      if (index === 0) setFirstFrameReady(true);
+    frames = createBookFrames(() => {
+      setFirstFrameReady(true);
       dirty = true;
       schedule();
     });
+    frames.focus(Math.round(target * (TOTAL_FRAMES - 1)));
 
     window.addEventListener('scroll', readScroll, { passive: true });
     window.addEventListener('resize', onResize, { passive: true });
@@ -260,7 +264,8 @@ export const useBookScrollEngine = () => {
       if (rafId !== 0) cancelAnimationFrame(rafId);
       window.removeEventListener('scroll', readScroll);
       window.removeEventListener('resize', onResize);
-      stopLoading();
+      frames?.dispose();
+      frames = null;
     };
   }, []);
 
