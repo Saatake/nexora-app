@@ -32,9 +32,9 @@ const MobileHero = () => (
   <section className="relative min-h-[100svh] bg-[#101a15] text-white overflow-hidden flex flex-col justify-between pt-24 pb-12">
     <div className="pointer-events-none absolute inset-0 overflow-hidden">
       <img
-        src="/book-frames/frame-0082.jpg"
+        src="/book-frames/frame-final.jpg"
         alt="Livro Ágora aberto com projetos acadêmicos"
-        className="h-full w-full object-cover object-[70%_38%] scale-[1.03]"
+        className="h-full w-full object-cover object-[74%_50%]"
       />
       <div
         className="absolute inset-0"
