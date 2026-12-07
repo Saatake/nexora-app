@@ -1,4 +1,52 @@
-import { Award, FolderKanban, GraduationCap, Layers, Star, Trophy, Upload } from 'lucide-react';
+import {
+  Award,
+  Briefcase,
+  Cpu,
+  Factory,
+  FolderKanban,
+  GraduationCap,
+  HeartPulse,
+  Layers,
+  Palette,
+  Presentation,
+  Scale,
+  Star,
+  Trophy,
+  Upload,
+} from 'lucide-react';
+import type { ThematicArea } from '@/constants/thematicAreas';
+
+export const homeAreaIcons: Record<ThematicArea, typeof Cpu> = {
+  TecnologiaInovacao: Cpu,
+  NegociosGestao: Briefcase,
+  EngenhariaIndustria: Factory,
+  SaudeBiotecnologia: HeartPulse,
+  HumanidadesSociedadeDireito: Scale,
+  ArtesDesignComunicacao: Palette,
+};
+
+export const homeAudiences = [
+  {
+    icon: GraduationCap,
+    title: 'Para alunos',
+    desc: 'Seu trabalho não termina na banca: ele vira portfólio.',
+    points: [
+      'Publique TCCs, UPXs e iniciações científicas em um só lugar',
+      'Receba notas por critério e comentários dos professores',
+      'Conquiste selos e apareça no ranking da instituição',
+    ],
+  },
+  {
+    icon: Presentation,
+    title: 'Para professores',
+    desc: 'Avalie com critério claro e acompanhe a evolução das turmas.',
+    points: [
+      'Veja os projetos da sua área temática reunidos',
+      'Avalie em cinco critérios acadêmicos padronizados',
+      'Deixe feedback construtivo que fica registrado no projeto',
+    ],
+  },
+];
 
 export const homeNavLinks = [
   { label: 'Sobre', href: '#sobre' },

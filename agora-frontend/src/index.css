@@ -152,6 +152,20 @@ button:not(:disabled):active,
 	animation: dashFadeUp 0.45s var(--ease-out-strong) both;
 }
 
+/* Revelação ao rolar (useReveal): só opacity + transform. */
+[data-reveal] {
+	opacity: 0;
+	transform: translate3d(0, 18px, 0);
+	transition:
+		opacity 0.7s var(--ease-out-strong),
+		transform 0.7s var(--ease-out-strong);
+	transition-delay: var(--reveal-delay, 0ms);
+}
+[data-reveal].is-visible {
+	opacity: 1;
+	transform: none;
+}
+
 .custom-scrollbar::-webkit-scrollbar {
 	width: 4px;
 }
@@ -166,5 +180,6 @@ button:not(:disabled):active,
 @media (prefers-reduced-motion: reduce) {
 	html { scroll-behavior: auto; }
 	.dash-fade { animation: none; }
+	[data-reveal] { opacity: 1; transform: none; transition: none; }
 	button:not(:disabled):active, [role="button"]:active { scale: 1; }
 }

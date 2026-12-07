@@ -20,6 +20,13 @@ const useIsMobileView = () => {
   return isMobile;
 };
 
+const HeroBadge = () => (
+  <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-black/35 px-3.5 py-1.5 text-xs font-medium text-slate-200">
+    <span className="h-1.5 w-1.5 rounded-full bg-[#7fdca8]" aria-hidden="true" />
+    TCC, UPX e Iniciação Científica
+  </p>
+);
+
 /** Mobile: banner estático (sem trilha longa de scroll nem esticamento vertical). */
 const MobileHero = () => (
   <section className="relative min-h-[100svh] bg-[#101a15] text-white overflow-hidden flex flex-col justify-between pt-24 pb-12">
@@ -39,6 +46,7 @@ const MobileHero = () => (
     </div>
 
     <div className="relative z-10 mx-auto max-w-xl px-5 my-auto space-y-5 pt-16 pb-8">
+      <HeroBadge />
       <h1
         className="text-3xl sm:text-4xl font-bold tracking-tight leading-[1.1] text-white drop-shadow-sm"
         style={HEADING_FONT}
@@ -143,6 +151,7 @@ const DesktopHero = () => {
           className="absolute inset-0 z-20 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-28 pb-10 flex flex-col justify-between"
         >
           <div className="max-w-xl space-y-5 my-auto">
+            <HeroBadge />
             <h1
               className="text-4xl sm:text-5xl lg:text-[54px] font-bold tracking-tight leading-[1.06] text-white drop-shadow-sm"
               style={HEADING_FONT}
