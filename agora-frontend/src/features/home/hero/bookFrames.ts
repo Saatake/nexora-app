@@ -2,6 +2,44 @@ export const TOTAL_FRAMES = 94;
 
 export type FrameStore = (ImageBitmap | null)[];
 
+// Diferença média de pixels entre cada quadro e o seguinte (0-255), medida no vídeo
+// original. A abertura do livro (quadros ~28-60) muda até 10x mais que o resto; com
+// um mapeamento linear ela passava "aos pulos". Por isso o scroll é distribuído
+// conforme o movimento real, misturado a uma parcela fixa para o final não sumir.
+const FRAME_MOTION = [
+  0.3, 0.2, 0.3, 0.6, 1.1, 1.3, 1.5, 2.1, 2.0, 2.2, 2.4, 2.6, 2.7, 2.8, 3.2, 3.3, 3.0, 2.8, 2.9,
+  2.9, 3.0, 2.9, 3.1, 4.0, 4.1, 4.5, 4.7, 6.1, 8.7, 8.5, 9.0, 9.2, 8.5, 8.1, 7.7, 8.0, 7.8, 7.8,
+  7.6, 8.4, 7.9, 7.9, 7.3, 7.0, 7.6, 7.4, 6.6, 6.8, 6.3, 6.2, 5.8, 5.7, 6.4, 6.3, 5.8, 6.3, 5.7,
+  5.9, 5.4, 5.5, 5.4, 5.2, 4.8, 4.8, 4.3, 4.5, 4.0, 3.5, 3.2, 3.0, 2.9, 2.5, 2.1, 1.9, 1.7, 1.4,
+  1.0, 0.8, 0.7, 0.9, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.8, 1.0, 0.8, 0.8, 0.8, 0.8, 0.8,
+];
+const UNIFORM_SHARE = 0.3;
+
+/** Progresso acumulado (0-1) no início de cada quadro. */
+const FRAME_PROGRESS: number[] = (() => {
+  const mean = FRAME_MOTION.reduce((a, b) => a + b, 0) / FRAME_MOTION.length;
+  const weights = FRAME_MOTION.map((m) => UNIFORM_SHARE * mean + (1 - UNIFORM_SHARE) * m);
+  const total = weights.reduce((a, b) => a + b, 0);
+  const out = [0];
+  for (const w of weights) out.push(out[out.length - 1] + w / total);
+  out[out.length - 1] = 1;
+  return out;
+})();
+
+/** Converte o progresso do scroll (0-1) em índice de quadro fracionário. */
+export const progressToFrame = (p: number): number => {
+  if (p <= 0) return 0;
+  if (p >= 1) return FRAME_PROGRESS.length - 1;
+  let lo = 0;
+  let hi = FRAME_PROGRESS.length - 1;
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    if (FRAME_PROGRESS[mid] <= p) lo = mid;
+    else hi = mid;
+  }
+  return lo + (p - FRAME_PROGRESS[lo]) / (FRAME_PROGRESS[hi] - FRAME_PROGRESS[lo]);
+};
+
 /** Quadros já em 1280x720 (webp): decodificam sem redimensionar e pesam ~28 KB cada. */
 export const getFrameSrc = (index1Based: number) =>
   `/book-frames/frame-${String(index1Based).padStart(4, '0')}.webp`;

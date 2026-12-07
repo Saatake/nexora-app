@@ -1,6 +1,12 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { clamp } from './math';
-import { TOTAL_FRAMES, createBookFrames, findNearestFrame, type BookFrames } from './bookFrames';
+import {
+  TOTAL_FRAMES,
+  createBookFrames,
+  findNearestFrame,
+  progressToFrame,
+  type BookFrames,
+} from './bookFrames';
 import { createParticles, drawSparkles } from './sparkles';
 
 export type HeroRefs = {
@@ -146,7 +152,7 @@ export const useBookScrollEngine = () => {
 
       const outro = refs.outro.current;
       if (outro) {
-        const o = clamp((p - 0.68) / 0.2, 0, 1);
+        const o = clamp((p - 0.76) / 0.16, 0, 1);
         outro.style.opacity = String(o);
         outro.style.transform = `translate3d(0, ${(1 - o) * 24}px, 0)`;
         outro.style.pointerEvents = o > 0.35 ? 'auto' : 'none';
@@ -165,7 +171,7 @@ export const useBookScrollEngine = () => {
 
     const drawBook = (p: number) => {
       if (!mainCtx) return;
-      const exact = clamp(p * (TOTAL_FRAMES - 1), 0, TOTAL_FRAMES - 1);
+      const exact = clamp(progressToFrame(p), 0, TOTAL_FRAMES - 1);
       const lower = Math.floor(exact);
       const upper = Math.min(TOTAL_FRAMES - 1, lower + 1);
       const mix = exact - lower;
@@ -202,7 +208,7 @@ export const useBookScrollEngine = () => {
         dirty = false;
       }
 
-      const sparkleIntensity = reduceMotion ? 0 : clamp((smooth - 0.58) / 0.25, 0, 1);
+      const sparkleIntensity = reduceMotion ? 0 : clamp((smooth - 0.66) / 0.22, 0, 1);
       const sparkleCanvas = refs.sparkles.current;
       if (sparkleCtx && sparkleCanvas && now - lastSparkleMs >= SPARKLE_INTERVAL_MS) {
         drawSparkles(
@@ -235,7 +241,7 @@ export const useBookScrollEngine = () => {
         window.scrollY + viewportH > trackTop - 100 &&
         window.scrollY < trackTop + trackHeight + 100;
       // Decodifica em volta de onde o livro vai chegar, não de onde ele está.
-      frames?.focus(Math.round(target * (TOTAL_FRAMES - 1)));
+      frames?.focus(Math.round(progressToFrame(target)));
       schedule();
     };
 
@@ -255,7 +261,7 @@ export const useBookScrollEngine = () => {
       dirty = true;
       schedule();
     });
-    frames.focus(Math.round(target * (TOTAL_FRAMES - 1)));
+    frames.focus(Math.round(progressToFrame(target)));
 
     window.addEventListener('scroll', readScroll, { passive: true });
     window.addEventListener('resize', onResize, { passive: true });
