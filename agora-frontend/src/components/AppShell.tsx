@@ -20,6 +20,117 @@ import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../contexts/ThemeContext';
 import AgoraLogo from './AgoraLogo';
 
+type NavItem = {
+  label: string;
+  icon: React.ComponentType<{ size?: number; className?: string }>;
+  to: string;
+};
+
+type NavLinksProps = {
+  items: NavItem[];
+  onClick?: () => void;
+  collapsed?: boolean;
+};
+
+const NavLinks = ({ items, onClick, collapsed = false }: NavLinksProps) => (
+  <>
+    {items.map((item) => {
+      const Icon = item.icon;
+      return (
+        <NavLink
+          key={item.label}
+          to={item.to}
+          onClick={onClick}
+          title={collapsed ? item.label : undefined}
+          className={({ isActive }) =>
+            `flex items-center gap-3 px-3.5 py-3 text-sm font-medium rounded-lg whitespace-nowrap overflow-hidden transition-colors duration-150 ${isActive
+              ? 'bg-[#0a5c2f] text-white'
+              : 'text-white/65 hover:text-white hover:bg-white/10'
+            }`
+          }
+        >
+          <Icon size={18} className="flex-shrink-0" />
+          <span
+            className={`transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.2,0,0,1)] ${
+              collapsed ? 'opacity-0 -translate-x-1 pointer-events-none' : 'opacity-100 translate-x-0'
+            }`}
+          >
+            {item.label}
+          </span>
+        </NavLink>
+      );
+    })}
+  </>
+);
+
+type UserProfileCardProps = {
+  user: { name?: string; course?: string; photoUrl?: string | null } | null;
+  initial: string;
+  isProfileActive: boolean;
+  onNavigate: () => void;
+  onSelect?: () => void;
+  collapsed?: boolean;
+};
+
+const UserProfileCard = ({
+  user,
+  initial,
+  isProfileActive,
+  onNavigate,
+  onSelect,
+  collapsed = false,
+}: UserProfileCardProps) => (
+  <button
+    type="button"
+    onClick={() => {
+      onSelect?.();
+      onNavigate();
+    }}
+    className={`group w-full flex items-center gap-2.5 p-1.5 mt-2 rounded-xl border text-left transition-colors duration-150 shadow-sm overflow-hidden whitespace-nowrap ${
+      isProfileActive
+        ? 'border-white/25 bg-white/12'
+        : 'border-white/10 bg-white/5 hover:bg-white/10 hover:border-white/20'
+    }`}
+    title={collapsed ? `${user?.name ?? 'Ágora'} — Abrir meu perfil` : 'Abrir meu perfil'}
+  >
+    {user?.photoUrl ? (
+      <img
+        src={user.photoUrl}
+        alt={user.name}
+        className="h-9 w-9 rounded-full object-cover border border-white/20 flex-shrink-0"
+      />
+    ) : (
+      <div className="h-9 w-9 rounded-full bg-gradient-to-br from-[#0a5c2f] to-[#063b1e] flex items-center justify-center text-sm font-bold text-white shadow-inner flex-shrink-0 border border-white/15">
+        {initial}
+      </div>
+    )}
+
+    <div
+      className={`w-[168px] flex-shrink-0 flex items-center gap-2 transition-opacity duration-150 ease-[cubic-bezier(0.2,0,0,1)] ${
+        collapsed ? 'opacity-0 pointer-events-none' : 'opacity-100'
+      }`}
+    >
+      <div className="min-w-0 flex-1 whitespace-normal">
+        <p className="text-[13px] font-semibold text-white leading-snug break-words transition-colors">
+          {user?.name ?? 'Ágora'}
+        </p>
+        <p className="text-[11px] text-white/60 leading-tight mt-0.5 break-words group-hover:text-white/80 transition-colors">
+          {user?.course ?? 'Sem curso'}
+        </p>
+      </div>
+
+      <ChevronRight
+        size={16}
+        className={`flex-shrink-0 transition-transform duration-150 group-hover:translate-x-0.5 ${
+          isProfileActive
+            ? 'text-white'
+            : 'text-white/30 group-hover:text-white/80'
+        }`}
+      />
+    </div>
+  </button>
+);
+
 type AppShellProps = {
   title: string;
   subtitle?: string;
@@ -86,89 +197,6 @@ const AppShell = ({
     navigate('/');
   };
 
-  const NavLinks = ({ onClick, collapsed = false }: { onClick?: () => void; collapsed?: boolean }) => (
-    <>
-      {navItems.map((item) => {
-        const Icon = item.icon;
-        return (
-          <NavLink
-            key={item.label}
-            to={item.to}
-            onClick={onClick}
-            title={collapsed ? item.label : undefined}
-            className={({ isActive }) =>
-              `flex items-center gap-3 px-3.5 py-3 text-sm font-medium rounded-lg whitespace-nowrap overflow-hidden transition-colors duration-150 ${isActive
-                ? 'bg-[#0a5c2f] text-white'
-                : 'text-white/65 hover:text-white hover:bg-white/10'
-              }`
-            }
-          >
-            <Icon size={18} className="flex-shrink-0" />
-            <span
-              className={`transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.2,0,0,1)] ${
-                collapsed ? 'opacity-0 -translate-x-1 pointer-events-none' : 'opacity-100 translate-x-0'
-              }`}
-            >
-              {item.label}
-            </span>
-          </NavLink>
-        );
-      })}
-    </>
-  );
-
-  const UserProfileCard = ({ onSelect, collapsed = false }: { onSelect?: () => void; collapsed?: boolean }) => (
-    <button
-      type="button"
-      onClick={() => {
-        onSelect?.();
-        navigate('/profile');
-      }}
-      className={`group w-full flex items-center gap-2.5 p-1.5 mt-2 rounded-xl border text-left transition-colors duration-150 shadow-sm overflow-hidden whitespace-nowrap ${
-        isProfileActive
-          ? 'border-white/25 bg-white/12'
-          : 'border-white/10 bg-white/5 hover:bg-white/10 hover:border-white/20'
-      }`}
-      title={collapsed ? `${user?.name ?? 'Ágora'} — Abrir meu perfil` : 'Abrir meu perfil'}
-    >
-      {user?.photoUrl ? (
-        <img
-          src={user.photoUrl}
-          alt={user.name}
-          className="h-9 w-9 rounded-full object-cover border border-white/20 flex-shrink-0"
-        />
-      ) : (
-        <div className="h-9 w-9 rounded-full bg-gradient-to-br from-[#0a5c2f] to-[#063b1e] flex items-center justify-center text-sm font-bold text-white shadow-inner flex-shrink-0 border border-white/15">
-          {initial}
-        </div>
-      )}
-
-      <div
-        className={`w-[168px] flex-shrink-0 flex items-center gap-2 transition-opacity duration-150 ease-[cubic-bezier(0.2,0,0,1)] ${
-          collapsed ? 'opacity-0 pointer-events-none' : 'opacity-100'
-        }`}
-      >
-        <div className="min-w-0 flex-1 whitespace-normal">
-          <p className="text-[13px] font-semibold text-white leading-snug break-words transition-colors">
-            {user?.name ?? 'Ágora'}
-          </p>
-          <p className="text-[11px] text-white/60 leading-tight mt-0.5 break-words group-hover:text-white/80 transition-colors">
-            {user?.course ?? 'Sem curso'}
-          </p>
-        </div>
-
-        <ChevronRight
-          size={16}
-          className={`flex-shrink-0 transition-transform duration-150 group-hover:translate-x-0.5 ${
-            isProfileActive
-              ? 'text-white'
-              : 'text-white/30 group-hover:text-white/80'
-          }`}
-        />
-      </div>
-    </button>
-  );
-
   return (
     <div className="min-h-screen agora-shell text-[var(--agora-ink)]">
       <div className="flex min-h-screen">
@@ -201,7 +229,7 @@ const AppShell = ({
             </div>
 
             <nav className="space-y-1 flex-1">
-              <NavLinks collapsed={isCollapsed} />
+              <NavLinks items={navItems} collapsed={isCollapsed} />
             </nav>
 
             <div className="pt-4 border-t border-white/10">
@@ -219,7 +247,13 @@ const AppShell = ({
                   Sair
                 </span>
               </button>
-              <UserProfileCard collapsed={isCollapsed} />
+              <UserProfileCard
+                user={user}
+                initial={initial}
+                isProfileActive={isProfileActive}
+                onNavigate={() => navigate('/profile')}
+                collapsed={isCollapsed}
+              />
             </div>
           </div>
         </aside>
@@ -248,17 +282,23 @@ const AppShell = ({
             </button>
           </div>
           <nav className="space-y-1 flex-1">
-            <NavLinks onClick={() => setIsMobileMenuOpen(false)} />
+            <NavLinks items={navItems} onClick={() => setIsMobileMenuOpen(false)} />
           </nav>
           <div className="pt-4 border-t border-white/10 mt-4">
             <button
               onClick={handleLogout}
-              className="flex w-full items-center gap-3 px-4 py-3 text-sm font-medium text-white/60 hover:text-white hover:bg-white/10 rounded transition-all mb-3"
+              className="flex w-full items-center gap-3 px-4 py-3 text-sm font-medium text-white/60 hover:text-white hover:bg-white/10 rounded transition-colors mb-3"
             >
               <LogOut size={17} />
               Sair
             </button>
-            <UserProfileCard onSelect={() => setIsMobileMenuOpen(false)} />
+            <UserProfileCard
+              user={user}
+              initial={initial}
+              isProfileActive={isProfileActive}
+              onNavigate={() => navigate('/profile')}
+              onSelect={() => setIsMobileMenuOpen(false)}
+            />
           </div>
         </aside>
 

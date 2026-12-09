@@ -85,6 +85,8 @@ const ProjectSidebar = ({
 
   useEffect(() => {
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     const panel = panelRef.current;
     closeButtonRef.current?.focus();
 
@@ -115,6 +117,7 @@ const ProjectSidebar = ({
     panel?.addEventListener('keydown', handleKeyDown);
     return () => {
       panel?.removeEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = previousOverflow;
       if (previousFocus?.isConnected) previousFocus.focus();
     };
   }, [onClose]);
@@ -127,7 +130,7 @@ const ProjectSidebar = ({
     type="button"
     aria-label="Fechar painel de equipe e avaliações"
     onClick={onClose}
-    className="fixed inset-0 z-40 cursor-default bg-black/35 backdrop-blur-[1px]"
+    className="fixed inset-0 z-40 cursor-default bg-black/45 agora-backdrop-in"
   />
   <aside
     id="project-info-panel"
@@ -135,7 +138,7 @@ const ProjectSidebar = ({
     role="dialog"
     aria-modal="true"
     aria-labelledby="project-info-title"
-    className="fixed inset-y-0 right-0 z-50 w-full max-w-md overflow-y-auto border-l border-[var(--agora-border)] bg-[var(--agora-panel)] text-[var(--agora-ink)] shadow-2xl"
+    className="fixed inset-y-0 right-0 z-50 w-full max-w-md overflow-y-auto border-l border-[var(--agora-border)] bg-[var(--agora-panel)] text-[var(--agora-ink)] shadow-2xl agora-drawer-in"
   >
     <header className="sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-[var(--agora-border)] bg-[var(--agora-panel)] px-5 py-4">
       <h2 id="project-info-title" className="text-base font-bold">Equipe e avaliações</h2>
