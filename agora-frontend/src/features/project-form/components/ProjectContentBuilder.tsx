@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ArrowDown, ArrowUp, FileText, ImagePlus, Link2, LoaderCircle, Type, X } from 'lucide-react';
+import { getMediaCrossOrigin } from '@/api/media';
 import { moveProjectContentBlock, type ProjectContentBlockDraft, type ProjectContentBlockType } from '../projectContent';
 
 type Props = {
@@ -97,7 +98,7 @@ const ProjectContentBuilder = ({ blocks, onChange, uploadImage }: Props) => {
                     <img
                       src={block.url}
                       alt={block.caption || 'Prévia da imagem'}
-                      crossOrigin="use-credentials"
+                      crossOrigin={getMediaCrossOrigin(block.url)}
                       className="max-h-64 w-full object-contain"
                     />
                   ) : (

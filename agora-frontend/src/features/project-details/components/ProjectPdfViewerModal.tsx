@@ -23,6 +23,7 @@ import api from '@/api/axios';
 import {
   clampPage,
   clampZoom,
+  extractPdfErrorMessage,
   parseFilenameFromContentDisposition,
   sanitizeDownloadFilename,
 } from '../pdfViewerUtils';
@@ -301,7 +302,11 @@ const ProjectPdfViewerModal = ({
         if (cancelled || (err && typeof err === 'object' && 'code' in err && (err as { code?: string }).code === 'ERR_CANCELED')) {
           return;
         }
-        setError('Não foi possível carregar este PDF agora. Tente novamente.');
+        const responseData =
+          err && typeof err === 'object' && 'response' in err
+            ? (err as { response?: { data?: unknown } }).response?.data
+            : undefined;
+        setError(extractPdfErrorMessage(responseData));
       } finally {
         if (!cancelled) {
           setIsLoading(false);

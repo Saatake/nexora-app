@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { formatCategory, formatDate } from '@/shared/utils/formatters';
 import RoleBadge from '@/components/RoleBadge';
+import { getMediaCrossOrigin } from '@/api/media';
 import type { Project } from '../types';
 
 type ProjectHeroCardProps = {
@@ -35,7 +36,7 @@ const ProjectHeroCard = ({
           <img
             src={project.imageUrl}
             alt={project.title}
-            crossOrigin="use-credentials"
+            crossOrigin={getMediaCrossOrigin(project.imageUrl)}
             className="h-full w-full object-cover"
           />
         </div>

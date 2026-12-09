@@ -1,4 +1,5 @@
 import { Download, ExternalLink, FileText, Video } from 'lucide-react';
+import { getMediaCrossOrigin } from '@/api/media';
 import { getSafeExternalUrl, getSafeMediaUrl, getYouTubeEmbedUrl } from '@/features/project-form/projectContent';
 import type { ProjectContentBlock } from '../types';
 
@@ -43,7 +44,7 @@ const ProjectContentBlocks = ({ blocks, onDownloadDocument }: Props) => {
                 src={url}
                 alt={block.caption || 'Imagem do projeto'}
                 loading="lazy"
-                crossOrigin="use-credentials"
+                crossOrigin={getMediaCrossOrigin(url)}
                 className="max-h-[44rem] w-full object-contain object-center"
               />
               {block.caption && <figcaption className="mt-3 text-sm text-[var(--agora-muted)]">{block.caption}</figcaption>}

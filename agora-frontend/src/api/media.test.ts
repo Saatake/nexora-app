@@ -67,3 +67,19 @@ test('resolveApiMediaPayload rewrites nested media paths without touching blobs 
   const buf = new ArrayBuffer(8);
   assert.equal(resolveApiMediaPayload(buf, base), buf);
 });
+
+test('getMediaCrossOrigin enables credentials only for internal /api/media endpoints', async () => {
+  const { getMediaCrossOrigin } = await loadMedia();
+
+  assert.equal(getMediaCrossOrigin(`/api/media/${SAMPLE_ID}`), 'use-credentials');
+  assert.equal(getMediaCrossOrigin(`https://agoraapp.azurewebsites.net/api/media/${SAMPLE_ID}`), 'use-credentials');
+  assert.equal(getMediaCrossOrigin(`http://localhost:5071/api/media/${SAMPLE_ID}`), 'use-credentials');
+
+  assert.equal(getMediaCrossOrigin('https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=800'), undefined);
+  assert.equal(getMediaCrossOrigin('https://example.com/pic.png'), undefined);
+  assert.equal(getMediaCrossOrigin('blob:http://localhost:5173/abc'), undefined);
+  assert.equal(getMediaCrossOrigin('data:image/png;base64,AAA'), undefined);
+  assert.equal(getMediaCrossOrigin(''), undefined);
+  assert.equal(getMediaCrossOrigin(null), undefined);
+  assert.equal(getMediaCrossOrigin(undefined), undefined);
+});

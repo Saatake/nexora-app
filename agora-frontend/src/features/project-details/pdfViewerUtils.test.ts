@@ -49,3 +49,20 @@ test('sanitizeDownloadFilename removes unsafe chars and enforces .pdf extension'
   assert.equal(sanitizeDownloadFilename('', 'Sistema Ágora'), 'Sistema Ágora.pdf');
   assert.equal(sanitizeDownloadFilename('', ''), 'documento-agora.pdf');
 });
+
+test('extractPdfErrorMessage decodes arraybuffer, uint8array, and plain object messages with fallback', async () => {
+  const { extractPdfErrorMessage } = await loadUtils();
+
+  const payload = JSON.stringify({ message: 'Arquivo PDF não encontrado no armazenamento.' });
+  const encoded = new TextEncoder().encode(payload);
+
+  assert.equal(extractPdfErrorMessage(encoded), 'Arquivo PDF não encontrado no armazenamento.');
+  assert.equal(extractPdfErrorMessage(encoded.buffer), 'Arquivo PDF não encontrado no armazenamento.');
+  assert.equal(extractPdfErrorMessage({ message: 'Erro' }), 'Erro');
+
+  const fallback = 'Fallback padrão';
+  assert.equal(extractPdfErrorMessage(new TextEncoder().encode('invalid-json'), fallback), fallback);
+  assert.equal(extractPdfErrorMessage(new ArrayBuffer(0), fallback), fallback);
+  assert.equal(extractPdfErrorMessage(null, fallback), fallback);
+  assert.equal(extractPdfErrorMessage({ message: '   ' }, fallback), fallback);
+});

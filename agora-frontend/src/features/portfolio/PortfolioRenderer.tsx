@@ -3,6 +3,7 @@ import { ArrowUpRight, Code2, FileText, GraduationCap } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { normalizePortfolioDesignSpec } from './types';
 import type { Portfolio, PortfolioDesignSpec, PortfolioProject, PortfolioProjectCard } from './types';
+import { getMediaCrossOrigin } from '@/api/media';
 import { getSafeExternalUrl, getSafeMediaUrl, getYouTubeEmbedUrl } from '@/features/project-form/projectContent';
 
 const palettes = {
@@ -120,7 +121,7 @@ function PortfolioHero({ portfolio, layout, direction }: { portfolio: Portfolio;
   return (
     <header className={`${classes.frame} ${direction === 'field-notes' ? 'border-l-4 border-(--portfolio-accent) pl-5 @2xl:pl-8' : ''} ${direction === 'gallery-led' ? 'py-10 @2xl:py-16' : ''}`}>
       {photoUrl ? (
-        <img src={photoUrl} alt={portfolio.name} crossOrigin="use-credentials" className={`block object-cover ${classes.portrait}`} />
+        <img src={photoUrl} alt={portfolio.name} crossOrigin={getMediaCrossOrigin(photoUrl)} className={`block object-cover ${classes.portrait}`} />
       ) : (
         <span aria-hidden="true" className={`grid place-items-center bg-(--portfolio-accent) text-4xl font-bold text-white ${classes.portrait}`}>{initial}</span>
       )}
@@ -192,7 +193,7 @@ function ProjectContentMedia({ project }: { project: PortfolioProject; layout?: 
                     src={url}
                     alt={block.caption?.trim() || `Imagem do projeto ${project.title}`}
                     loading="lazy"
-                    crossOrigin="use-credentials"
+                    crossOrigin={getMediaCrossOrigin(url)}
                     className="size-full object-cover"
                   />
                 </div>
@@ -268,7 +269,7 @@ function ProjectCard({ project, variant, treatment, mediaLayout, direction }: {
             src={imageUrl}
             alt={`Capa do projeto ${project.title}`}
             loading="lazy"
-            crossOrigin="use-credentials"
+            crossOrigin={getMediaCrossOrigin(imageUrl)}
             className="size-full object-cover"
           />
         </div>

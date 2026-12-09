@@ -23,6 +23,34 @@ export function resolveMediaUrl<T extends string | null | undefined>(value: T, a
   return (origin ? `${origin}${trimmed}` : trimmed) as T;
 }
 
+export function getMediaCrossOrigin(value: string | null | undefined): 'use-credentials' | undefined {
+  if (typeof value !== 'string') {
+    return undefined;
+  }
+
+  const trimmed = value.trim();
+  if (!trimmed) {
+    return undefined;
+  }
+
+  if (MEDIA_PATH_REGEX.test(trimmed)) {
+    return 'use-credentials';
+  }
+
+  if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+    try {
+      const parsed = new URL(trimmed);
+      if (MEDIA_PATH_REGEX.test(parsed.pathname)) {
+        return 'use-credentials';
+      }
+    } catch {
+      return undefined;
+    }
+  }
+
+  return undefined;
+}
+
 function isNonPlainObject(value: object): boolean {
   if (value instanceof Date || value instanceof ArrayBuffer || ArrayBuffer.isView(value)) {
     return true;

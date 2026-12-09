@@ -3,6 +3,7 @@ import { Calendar, Eye, Plus, Star, Edit, Trash2, Lock } from 'lucide-react';
 import AppShell from '@/components/AppShell';
 import Pagination from '@/components/Pagination';
 import { useMyProjects, MY_PROJECTS_FILTERS } from '@/features/my-projects/hooks/useMyProjects';
+import { getMediaCrossOrigin } from '@/api/media';
 
 const MyProjectCardSkeleton = () => (
   <div className="flex flex-col rounded-2xl border border-[var(--agora-border)] bg-[var(--agora-panel)] overflow-hidden animate-pulse">
@@ -112,7 +113,7 @@ const MyProjectsPage = () => {
               {/* Cover image */}
               <Link to={`/projects/${project.publicId}`} className="block h-36 bg-[var(--agora-bg)] overflow-hidden flex-shrink-0">
                 {project.imageUrl ? (
-                  <img src={project.imageUrl} alt={project.title} crossOrigin="use-credentials" className="w-full h-full object-cover" />
+                  <img src={project.imageUrl} alt={project.title} crossOrigin={getMediaCrossOrigin(project.imageUrl)} className="w-full h-full object-cover" />
                 ) : (
                   <div className="w-full h-full flex items-center justify-center">
                     <div className="text-4xl font-black text-[var(--agora-border)] select-none">

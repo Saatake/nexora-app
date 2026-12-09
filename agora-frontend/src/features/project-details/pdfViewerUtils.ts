@@ -62,3 +62,41 @@ export function sanitizeDownloadFilename(candidate?: string | null, fallbackTitl
 
   return /\.pdf$/i.test(chosen) ? chosen : `${chosen}.pdf`;
 }
+
+const DEFAULT_PDF_LOAD_ERROR = 'Não foi possível carregar este PDF agora. Tente novamente.';
+
+export function extractPdfErrorMessage(data: unknown, fallback = DEFAULT_PDF_LOAD_ERROR): string {
+  if (!data) {
+    return fallback;
+  }
+
+  let parsed: unknown = data;
+
+  if (data instanceof ArrayBuffer || ArrayBuffer.isView(data)) {
+    try {
+      const view =
+        data instanceof ArrayBuffer
+          ? new Uint8Array(data)
+          : new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
+      if (view.byteLength === 0) {
+        return fallback;
+      }
+      const text = new TextDecoder('utf-8').decode(view).trim();
+      if (!text) {
+        return fallback;
+      }
+      parsed = JSON.parse(text);
+    } catch {
+      return fallback;
+    }
+  }
+
+  if (typeof parsed === 'object' && parsed !== null && 'message' in parsed) {
+    const msg = (parsed as { message?: unknown }).message;
+    if (typeof msg === 'string' && msg.trim()) {
+      return msg.trim();
+    }
+  }
+
+  return fallback;
+}
